@@ -1,6 +1,6 @@
 /* github.js - Lettura/scrittura file dati via API GitHub (contents API)
    Token e parametri salvati solo in localStorage.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 */
 (function () {
   'use strict';
   window.App = window.App || {};

@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -190,7 +190,8 @@
   };
 
   /* ---------- Rev. 03: durata <-> ora fine (form agenda) e note auto-grow ---------- */
-  UI.DURATE = [30, 45, 60, 90, 120, 180, 240]; /* minuti: 30m 45m 1h 1h 30m 2h 3h 4h */
+  /* Rev. 09: fino a 8 ore (480 min): 15m 30m 45m 1h, poi ogni 30 minuti. Altri valori (es. 2h 10m da Ora inizio/fine) diventano voce personalizzata. */
+  UI.DURATE = [15, 30, 45, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 480];
 
   UI.optDurate = function () {
     return '<option value="">—</option>' + UI.DURATE.map(function (m) {
@@ -544,7 +545,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 08</b>: vista Mese: tenendo premuto (circa mezzo secondo) o con doppio clic su un giorno si apre un riquadro ingrandito con tutti gli impegni, le ore impegnate, Modifica/Duplica e "+ Nuovo impegno"; si chiude toccando un altro giorno, fuori dal riquadro, con la ✕ o con Esc.</li>' +
+      '<ul><li><b>Rev. 09</b>: "Duplica impegno" propone il giorno successivo (+1, anche a cavallo di mese/anno) con tutti i dati già compilati; menu Durata esteso fino a 8 ore (15m, 30m, 45m, 1h, poi ogni 30 minuti), con calcolo Ora inizio / Ora fine / Durata valido su tutto l\'intervallo.</li>' +
+      '<li><b>Rev. 08</b>: vista Mese: tenendo premuto (circa mezzo secondo) o con doppio clic su un giorno si apre un riquadro ingrandito con tutti gli impegni, le ore impegnate, Modifica/Duplica e "+ Nuovo impegno"; si chiude toccando un altro giorno, fuori dal riquadro, con la ✕ o con Esc.</li>' +
       '<li><b>Rev. 07</b>: palette categorie senza colori doppi: Sopralluoghi ciano, Multites giallo sabbia, Massignan marrone (testo scuro sui colori chiari); applicata a filtri, badge, bordi card, campiture calendario e menu categoria.</li>' +
       '<li><b>Rev. 06</b>: nuova sezione "Dimensione Caratteri (Zoom Testo)" in Impostazioni: da -20% a +15% con A-/A+ e anteprima, salvata solo sul dispositivo (localStorage), applicata all\'avvio prima del rendering.</li>' +
       '<li><b>Rev. 05</b>: barra titolo superiore rimossa, 📤 Condividi nella barra in basso, Sync compatto accanto a Elenco/Settimana/Mese, categorie compatte su 2 righe, calendari con campiture colorate proporzionali alla durata e orario di inizio, Oggi in azzurro e giorno selezionato con bordo rosso.</li>' +

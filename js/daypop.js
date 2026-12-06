@@ -1,7 +1,7 @@
 /* daypop.js - Popup "giorno ingrandito" della vista Agenda > Mese
    Si apre con pressione prolungata (touch, ~400ms) o doppio clic (mouse) su una casella giorno.
    Si chiude cliccando su qualsiasi altro punto (altro giorno compreso), con la ✕ o con Esc.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, e = U.esc;

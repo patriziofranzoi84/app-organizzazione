@@ -1,5 +1,5 @@
 /* agenda.js - Scheda Agenda: viste Elenco / Settimana / Mese
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 */
 (function () {
   'use strict';
   window.App = window.App || {};

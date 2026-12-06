@@ -1,5 +1,5 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
@@ -50,7 +50,8 @@
     var base = item ? JSON.parse(JSON.stringify(item)) : (prefill || null);
     if (duplica && base) {
       delete base.id; delete base.creato;
-      if (coll === 'agenda') base.data = U.addDays(base.data, 7);
+      /* Rev. 09: Duplica impegno propone il giorno SUCCESSIVO (+1); U.addDays usa Date locale, quindi 2026-12-31 -> 2027-01-01 senza slittamenti UTC */
+      if (coll === 'agenda') base.data = U.addDays(base.data, 1);
       if (coll === 'spese' || coll === 'ore') base.data = U.oggi();
       if (coll === 'todo') { base.fatto = false; }
     }
