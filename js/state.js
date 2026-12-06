@@ -1,13 +1,13 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 09',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09",
+    VERSIONE: 'Rev. 10',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
@@ -193,6 +193,18 @@
   /* ---------- Stato / Database ---------- */
   var COLL = ['agenda', 'todo', 'contabilita', 'spese', 'ore'];
 
+  /* Rev. 10: priorita' delle attivita' "Da fare": campo todo.ordine = 1, 2, 3... solo tra le attivita' APERTE (fatte = escluse).
+     _rinumera() e' idempotente: ordina per "ordine" (poi per data di creazione) e riassegna 1..N senza buchi ne' doppioni. */
+  var PESO_URG = { alta: 0, media: 1, bassa: 2 };
+  function cmpOrdine(a, b) {
+    var oa = a.ordine || 1e9, ob = b.ordine || 1e9;
+    if (oa !== ob) return oa - ob;
+    return String(a.creato || '') < String(b.creato || '') ? -1 : (String(a.creato || '') > String(b.creato || '') ? 1 : 0);
+  }
+  function rinumera(todo) {
+    todo.filter(function (x) { return !x.fatto; }).sort(cmpOrdine).forEach(function (x, i) { x.ordine = i + 1; });
+  }
+
   var S = App.State = {
     db: null,
     _subs: [],
@@ -219,6 +231,15 @@
         });
       }
       v.meta.catRev = 3;
+      /* Rev. 10: attivita' senza priorita' (dati precedenti) -> messe in coda per scadenza e urgenza, poi numerate 1..N */
+      var senza = v.todo.filter(function (x) { return x && !x.fatto && !x.ordine; });
+      senza.sort(function (a, b) {
+        var sa = a.scadenza || '9999-99-99', sb = b.scadenza || '9999-99-99';
+        if (sa !== sb) return sa < sb ? -1 : 1;
+        return (PESO_URG[a.urgenza] == null ? 1 : PESO_URG[a.urgenza]) - (PESO_URG[b.urgenza] == null ? 1 : PESO_URG[b.urgenza]);
+      });
+      senza.forEach(function (x, i) { x.ordine = 1e6 + i; });
+      rinumera(v.todo);
       return v;
     },
     init: function () {
@@ -239,12 +260,29 @@
     _notify: function (tipo) { S._subs.forEach(function (f) { f(tipo); }); },
 
     lista: function (coll) { return S.db[coll]; },
+    /* Rev. 10: attivita' aperte in ordine di priorita' (1 = piu' urgente) */
+    todoAperte: function () { return S.db.todo.filter(function (x) { return !x.fatto; }).sort(cmpOrdine); },
+    /* Rev. 10: sposta l'attivita' "id" prima (dopo=false) o dopo (dopo=true) di "refId"; rinumera tutto, salva e avvia la sync */
+    riordinaTodo: function (id, refId, dopo) {
+      if (!id || !refId || id === refId) return;
+      var l = S.todoAperte(), m = null;
+      l.forEach(function (x) { if (x.id === id) m = x; });
+      if (!m) return;
+      l = l.filter(function (x) { return x !== m; });
+      var k = -1;
+      l.forEach(function (x, i) { if (x.id === refId) k = i; });
+      if (k < 0) return;
+      l.splice(dopo ? k + 1 : k, 0, m);
+      l.forEach(function (x, i) { x.ordine = i + 1; });
+      S._cambiato();
+    },
     get: function (coll, id) {
       return S.db[coll].find(function (x) { return x.id === id; }) || null;
     },
     add: function (coll, obj) {
       obj.id = U.uid();
       obj.creato = new Date().toISOString();
+      if (coll === 'todo') obj.ordine = 1e9; /* Rev. 10: nuova attivita' = ultima in coda (diventa il numero successivo) */
       S.db[coll].push(obj);
       S._cambiato();
       return obj;
@@ -261,6 +299,7 @@
       S._cambiato();
     },
     _cambiato: function () {
+      rinumera(S.db.todo); /* Rev. 10: numeri di priorita' sempre 1..N dopo ogni modifica (nuova, fatta, riaperta, eliminata, spostata) */
       S.db.meta.aggiornato = new Date().toISOString();
       S.persisti();
       S.setDirty(true);

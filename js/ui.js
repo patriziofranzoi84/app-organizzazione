@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -345,56 +345,20 @@
 
   /* La vista AGENDA (Elenco / Settimana / Mese) è in js/agenda.js */
 
-  /* ---------- Vista TO-DO ---------- */
+  /* La vista "DA FARE" (Lista / Cronoprogramma, priorita', trascinamento) e' in js/todo.js (Rev. 10) */
   UI.statoScadenza = function (x) {
     if (x.fatto || !x.scadenza) return '';
     var o = U.oggi();
     return x.scadenza < o ? 'scaduto' : (x.scadenza === o ? 'oggi' : '');
   };
 
-  UI.vTodo = function () {
-    var v = A.view;
-    var tutte = S.lista('todo').filter(function (x) { return v.todoCat === 'tutti' || x.cat === v.todoCat; });
-    var aperte = tutte.filter(function (x) { return !x.fatto; });
-    var fatte = tutte.filter(function (x) { return x.fatto; });
-    aperte.sort(function (a, b) {
-      var sa = a.scadenza || '9999-99-99', sb = b.scadenza || '9999-99-99';
-      if (sa !== sb) return sa < sb ? -1 : 1;
-      return A.byId(A.URGENZE, a.urgenza).peso - A.byId(A.URGENZE, b.urgenza).peso;
-    });
-
-    var h = UI.chipsCategorie('todo-cat', v.todoCat, true);
-    h += '<div class="note">' + aperte.length + ' da fare' + (fatte.length ? ' · ' + fatte.length + ' completate' : '') + '</div>';
-
-    function card(x) {
-      var c = A.catById(x.cat), t = A.byId(A.TODO_TIPI, x.tipo), u = A.byId(A.URGENZE, x.urgenza);
-      var st = UI.statoScadenza(x);
-      var scad = x.scadenza ? '<span class="' + (st === 'scaduto' ? 'err-txt' : st === 'oggi' ? 'warn-txt' : '') + '">⏰ ' +
-        U.fmtDataBreve(x.scadenza) + (st === 'scaduto' ? ' – SCADUTO' : st === 'oggi' ? ' – OGGI' : '') + '</span>' : '';
-      return '<div class="card ' + (x.fatto ? 'done ' : '') + st + '" style="--c:' + c.colore + '"><div class="card-top">' +
-        '<div style="flex:1"><div class="card-title">' + (x.fatto ? '<s>' + e(x.titolo) + '</s>' : e(x.titolo)) + '</div>' +
-        '<div class="card-sub">' + t.icona + ' ' + e(t.nome) + '</div>' +
-        (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') + '</div>' +
-        '<button class="btn small ' + (x.fatto ? '' : 'primary') + '" data-action="todo-toggle" data-id="' + x.id + '">' + (x.fatto ? '↩︎ Riapri' : '✔ Fatto') + '</button></div>' +
-        '<div class="meta-row">' + UI.badge(x.cat) + '<span class="tag"><span class="dot" style="--c:' + u.colore + '"></span> ' + u.nome + '</span>' + scad + '</div>' +
-        UI.azioniCard('todo', x.id) + '</div>';
-    }
-
-    if (!aperte.length) h += '<div class="empty">Niente da fare qui 🎉<br>Tocca <b>+</b> per aggiungere un\'attività.</div>';
-    aperte.forEach(function (x) { h += card(x); });
-    if (fatte.length) {
-      h += '<div class="btn-row"><button class="btn small" data-action="todo-mostra-fatti">' + (v.todoFatti ? 'Nascondi' : 'Mostra') + ' completate (' + fatte.length + ')</button></div>';
-      if (v.todoFatti) fatte.forEach(function (x) { h += card(x); });
-    }
-    return h;
-  };
-
   /* ---------- Vista CONTABILITA' & SPESE ---------- */
   UI.vConti = function () {
     var v = A.view;
+    /* Rev. 10: "Spese fatte" e' la prima voce (e la schermata predefinita), "Libera professione" subito accanto */
     var h = '<div class="segment">' +
-      '<button data-action="conti-sub" data-val="conti" class="' + (v.contSub === 'conti' ? 'active' : '') + '">Libera professione</button>' +
-      '<button data-action="conti-sub" data-val="spese" class="' + (v.contSub === 'spese' ? 'active' : '') + '">Spese fatte</button></div>';
+      '<button data-action="conti-sub" data-val="spese" class="' + (v.contSub === 'spese' ? 'active' : '') + '">Spese fatte</button>' +
+      '<button data-action="conti-sub" data-val="conti" class="' + (v.contSub === 'conti' ? 'active' : '') + '">Libera professione</button></div>';
     return h + (v.contSub === 'conti' ? UI.vContabilita() : UI.vSpese());
   };
 
@@ -546,7 +510,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 09</b> (aggiornamento): nuova categoria <b>Mediche</b> in rosso; Famiglia rosa; Multites arancione; l\'Agenda si apre sulla vista Mese (oggi selezionato); negli impegni nuovo flag <b>⏳ Non ancora confermato</b>: card, popup e calendario in versione tratteggiata. Le categorie sono 9 (Tutti + 9 = 10 filtri, sempre 5 colonne x 2 righe).</li><li><b>Rev. 09</b>: "Duplica impegno" propone il giorno successivo (+1, anche a cavallo di mese/anno) con tutti i dati già compilati; menu Durata esteso fino a 8 ore (15m, 30m, 45m, 1h, poi ogni 30 minuti), con calcolo Ora inizio / Ora fine / Durata valido su tutto l\'intervallo.</li>' +
+      '<ul><li><b>Rev. 10</b>: "Da fare" con doppia vista <b>Lista (Scadenza)</b> / <b>Cronoprogramma</b> (barre da oggi alla scadenza); priorità numerata 1, 2, 3... ricalcolata in automatico e salvata (sincronizzata su GitHub); riordino con trascinamento della maniglia ⋮⋮ (touch e mouse) o con le frecce ▲ ▼; scheda Ore prima di Conti; Conti si apre su "Spese fatte".</li>' +
+      '<li><b>Rev. 09</b> (aggiornamento): nuova categoria <b>Mediche</b> in rosso; Famiglia rosa; Multites arancione; l\'Agenda si apre sulla vista Mese (oggi selezionato); negli impegni nuovo flag <b>⏳ Non ancora confermato</b>: card, popup e calendario in versione tratteggiata. Le categorie sono 9 (Tutti + 9 = 10 filtri, sempre 5 colonne x 2 righe).</li><li><b>Rev. 09</b>: "Duplica impegno" propone il giorno successivo (+1, anche a cavallo di mese/anno) con tutti i dati già compilati; menu Durata esteso fino a 8 ore (15m, 30m, 45m, 1h, poi ogni 30 minuti), con calcolo Ora inizio / Ora fine / Durata valido su tutto l\'intervallo.</li>' +
       '<li><b>Rev. 08</b>: vista Mese: tenendo premuto (circa mezzo secondo) o con doppio clic su un giorno si apre un riquadro ingrandito con tutti gli impegni, le ore impegnate, Modifica/Duplica e "+ Nuovo impegno"; si chiude toccando un altro giorno, fuori dal riquadro, con la ✕ o con Esc.</li>' +
       '<li><b>Rev. 07</b>: palette categorie senza colori doppi: Sopralluoghi ciano, Multites giallo sabbia, Massignan marrone (testo scuro sui colori chiari); applicata a filtri, badge, bordi card, campiture calendario e menu categoria.</li>' +
       '<li><b>Rev. 06</b>: nuova sezione "Dimensione Caratteri (Zoom Testo)" in Impostazioni: da -20% a +15% con A-/A+ e anteprima, salvata solo sul dispositivo (localStorage), applicata all\'avvio prima del rendering.</li>' +

@@ -1,5 +1,5 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
@@ -7,8 +7,8 @@
   A.view = {
     tab: 'agenda',
     agendaVista: 'mese', agendaGiorno: U.oggi(), agendaPassati: false, agendaCat: 'tutti', /* all'apertura l'Agenda mostra il MESE (oggi selezionato) */
-    todoCat: 'tutti', todoFatti: false,
-    contSub: 'conti', contStato: 'tutti',
+    todoCat: 'tutti', todoFatti: false, todoVista: 'lista', /* Rev. 10: Da fare apre su "Lista (Scadenza)" */
+    contSub: 'spese', contStato: 'tutti', /* Rev. 10: Conti apre su "Spese fatte" */
     speseMese: U.meseCorrente(),
     oreMese: U.meseCorrente()
   };
@@ -222,6 +222,10 @@
       case 'agenda-cat': v.agendaCat = val; UI.render(); break;
       case 'todo-cat': v.todoCat = val; UI.render(); break;
       case 'todo-mostra-fatti': v.todoFatti = !v.todoFatti; UI.render(); break;
+      /* Rev. 10: doppia vista, frecce di priorita' (il trascinamento e' in js/todo.js) */
+      case 'todo-vista': v.todoVista = val; UI.render(); break;
+      case 'todo-su': UI.todoSposta(id, -1); break;
+      case 'todo-giu': UI.todoSposta(id, 1); break;
       case 'conti-sub': v.contSub = val; window.scrollTo(0, 0); UI.render(); break;
       case 'conti-stato': v.contStato = val; UI.render(); break;
       case 'edit': apriForm(coll, id, false); break;
@@ -229,7 +233,8 @@
       case 'del': elimina(coll, id); break;
       case 'todo-toggle':
         var x = S.get('todo', id);
-        S.update('todo', id, { fatto: !x.fatto, completatoIl: x.fatto ? '' : new Date().toISOString() });
+        /* Rev. 10: una attivita' riaperta va in fondo alla priorita'; quella completata esce dalla numerazione */
+        S.update('todo', id, { fatto: !x.fatto, completatoIl: x.fatto ? '' : new Date().toISOString(), ordine: 1e9 });
         break;
       case 'share-apri': UI.modaleShare(testoAgenda); break;
       /* Rev. 06: zoom testo (per dispositivo): scelta diretta dal pulsante oppure A- / A+ */

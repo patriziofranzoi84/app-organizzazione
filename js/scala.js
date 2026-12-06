@@ -1,6 +1,6 @@
 /* scala.js - Dimensione globale dei caratteri (zoom testo), salvata per singolo dispositivo
    Caricato nell'<head> (prima del rendering) per evitare sfarfallii all'avvio.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 09 (modulo introdotto in Rev. 06) */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10 (modulo introdotto in Rev. 06) */
 (function () {
   'use strict';
   window.App = window.App || {};
