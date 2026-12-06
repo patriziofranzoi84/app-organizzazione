@@ -6,7 +6,7 @@
 
   A.view = {
     tab: 'agenda',
-    agendaVista: 'elenco', agendaGiorno: U.oggi(), agendaPassati: false, agendaCat: 'tutti',
+    agendaVista: 'mese', agendaGiorno: U.oggi(), agendaPassati: false, agendaCat: 'tutti', /* all'apertura l'Agenda mostra il MESE (oggi selezionato) */
     todoCat: 'tutti', todoFatti: false,
     contSub: 'conti', contStato: 'tutti',
     speseMese: U.meseCorrente(),

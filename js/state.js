@@ -19,8 +19,9 @@
     { id: 'personali',    nome: 'Personali',    colore: '#059669', icona: '👤' }, /* verde smeraldo */
     { id: 'lavori',       nome: 'Lavori',       colore: '#2563eb', icona: '💼' }, /* blu reale */
     { id: 'sopralluoghi', nome: 'Sopralluoghi', colore: '#06b6d4', icona: '📍', chiaro: true }, /* ciano vivo */
-    { id: 'famiglia',     nome: 'Famiglia',     colore: '#e11d48', icona: '👪' }, /* rosa / corallo */
-    { id: 'multites',     nome: 'Multites',     colore: '#c8963e', icona: '🏭', chiaro: true }, /* giallo sabbia / ocra dorato */
+    { id: 'famiglia',     nome: 'Famiglia',     colore: '#ec4899', icona: '👪' }, /* rosa vivo */
+    { id: 'mediche',      nome: 'Mediche',      colore: '#dc2626', icona: '🩺' }, /* rosso */
+    { id: 'multites',     nome: 'Multites',     colore: '#f97316', icona: '🏭' }, /* arancione */
     { id: 'massignan',    nome: 'Massignan',    colore: '#854d0e', icona: '🏢' }, /* marrone */
     { id: 'ripetizioni',  nome: 'Ripetizioni',  colore: '#64748b', icona: '📚' }, /* grigio ardesia */
     { id: 'svago',        nome: 'Svago/media',  colore: '#9333ea', icona: '🎬' }  /* viola */
