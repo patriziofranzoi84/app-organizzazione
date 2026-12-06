@@ -39,12 +39,12 @@
       ? '<div class="ev-t1">' + x.oraInizio + '</div>' + (x.oraFine ? '<div class="ev-t2">' + x.oraFine + '</div>' : '') +
         (m != null ? '<div class="ev-dur">' + U.fmtDurata(m) + '</div>' : '')
       : '<div class="ev-t1 ev-all">Tutto<br>il giorno</div>';
-    return '<div class="card ev' + (passato ? ' passato' : '') + '" style="--c:' + c.colore + '">' +
+    return '<div class="card ev' + (passato ? ' passato' : '') + (x.provvisorio ? ' prov' : '') + '" style="--c:' + c.colore + '">' +
       '<div class="ev-time">' + ora + '</div>' +
       '<div class="ev-body"><div class="card-title">' + e(x.titolo) + '</div>' +
       (x.luogo ? '<div class="card-sub">📍 ' + e(x.luogo) + '</div>' : '') +
       (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') +
-      '<div class="meta-row">' + UI.badge(x.cat) + (conData ? '<span class="tag">' + U.fmtDataBreve(x.data) + '</span>' : '') + '</div>' +
+      '<div class="meta-row">' + UI.badge(x.cat) + (x.provvisorio ? '<span class="tag tag-prov">⏳ Da confermare</span>' : '') + (conData ? '<span class="tag">' + U.fmtDataBreve(x.data) + '</span>' : '') + '</div>' +
       '</div>' + UI.azioniCard('agenda', x.id) + '</div>';
   };
 
@@ -65,7 +65,11 @@
     var vis = evs.slice(0, max), extra = evs.length - vis.length;
     return '<span class="cal-fill">' + vis.map(function (x) {
       var col = A.catById(x.cat).colore;
-      return '<span class="cal-seg" style="--c:' + col + ';background:' + hexA(col, 0.3) + ';flex:' + pesoEv(x) + ' 1 0px">' +
+      /* Rev. 09 (agg.): impegno NON confermato = campitura a righe oblique tratteggiate e bordino tratteggiato */
+      var sfondo = x.provvisorio
+        ? 'repeating-linear-gradient(135deg,' + hexA(col, 0.5) + ' 0,' + hexA(col, 0.5) + ' 3px,' + hexA(col, 0.1) + ' 3px,' + hexA(col, 0.1) + ' 6px)'
+        : hexA(col, 0.3);
+      return '<span class="cal-seg' + (x.provvisorio ? ' prov' : '') + '" style="--c:' + col + ';background:' + sfondo + ';flex:' + pesoEv(x) + ' 1 0px">' +
         (x.oraInizio ? e(x.oraInizio) : '') + '</span>';
     }).join('') + (extra > 0 ? '<span class="cal-more">+' + extra + '</span>' : '') + '</span>';
   }

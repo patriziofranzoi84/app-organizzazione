@@ -35,12 +35,12 @@
     var ora = x.oraInizio
       ? '<b>' + e(x.oraInizio) + '</b>' + (x.oraFine ? '<span>' + e(x.oraFine) + '</span>' : '') + (m != null ? '<em>' + U.fmtDurata(m) + '</em>' : '')
       : '<b class="dp-all">Tutto il giorno</b>';
-    return '<div class="dp-ev" style="--c:' + c.colore + '">' +
+    return '<div class="dp-ev' + (x.provvisorio ? ' prov' : '') + '" style="--c:' + c.colore + '">' +
       '<div class="dp-time">' + ora + '</div>' +
       '<div class="dp-body"><div class="dp-title">' + e(x.titolo) + '</div>' +
       (x.luogo ? '<div class="card-sub">📍 ' + e(x.luogo) + '</div>' : '') +
       (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') +
-      '<div class="meta-row">' + UI.badge(x.cat) + '</div>' +
+      '<div class="meta-row">' + UI.badge(x.cat) + (x.provvisorio ? '<span class="tag tag-prov">⏳ Da confermare</span>' : '') + '</div>' +
       '<div class="card-actions dp-actions">' +
       '<button class="btn small" data-action="edit" data-coll="agenda" data-id="' + x.id + '">✏️ Modifica</button>' +
       '<button class="btn small" data-action="dup" data-coll="agenda" data-id="' + x.id + '">⧉ Duplica</button></div>' +

@@ -23,7 +23,7 @@
       case 'agenda':
         if (!t(f.titolo)) return { errore: 'Inserisci il titolo' };
         if (!f.data) return { errore: 'Inserisci la data' };
-        return { dati: { titolo: t(f.titolo), cat: f.cat, data: f.data, oraInizio: f.oraInizio || '', oraFine: f.oraFine || '', luogo: t(f.luogo), note: t(f.note) } };
+        return { dati: { titolo: t(f.titolo), cat: f.cat, data: f.data, oraInizio: f.oraInizio || '', oraFine: f.oraFine || '', luogo: t(f.luogo), note: t(f.note), provvisorio: f.provvisorio === '1' } };
       case 'todo':
         if (!t(f.titolo)) return { errore: 'Inserisci la descrizione' };
         return { dati: { titolo: t(f.titolo), cat: f.cat, tipo: f.tipo, urgenza: f.urgenza, scadenza: f.scadenza || '', note: t(f.note) } };
@@ -88,7 +88,7 @@
         var m = U.minuti(x.oraInizio, x.oraFine);
         var ora = x.oraInizio ? x.oraInizio + (x.oraFine ? '–' + x.oraFine : '') : 'tutto il giorno';
         return '• ' + ora + (m != null ? ' (' + U.fmtDurata(m) + ')' : '') + ' – ' + x.titolo +
-          ' [' + A.catById(x.cat).nome + ']' + (x.luogo ? ' – 📍 ' + x.luogo : '') + (x.note ? '\n   ' + x.note : '');
+          ' [' + A.catById(x.cat).nome + ']' + (x.provvisorio ? ' ⏳ DA CONFERMARE' : '') + (x.luogo ? ' – 📍 ' + x.luogo : '') + (x.note ? '\n   ' + x.note : '');
       });
   }
   /* Periodo -> [dal, al] */

@@ -555,3 +555,16 @@ body { overflow-x: clip; }
 .dp-body { flex: 1; min-width: 0; }
 .dp-title { font-weight: 800; font-size: 1.02rem; overflow-wrap: anywhere; }
 .dp-actions { margin-top: .4375rem; }
+
+/* ===== Rev. 09 (agg.): impegno NON ancora confermato = tratteggiato =====
+   Card / popup: bordo tratteggiato + righe oblique leggere nel colore categoria; calendario: campitura a righe (vedi js/agenda.js). */
+.card.prov, .dp-ev.prov {
+  border-style: dashed; border-width: 1px; border-left-width: .25rem; border-color: var(--border); border-left-color: var(--c);
+  background-image: repeating-linear-gradient(135deg, rgba(127, 127, 127, .14) 0, rgba(127, 127, 127, .14) .375rem, transparent .375rem, transparent .75rem);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, transparent) 0, color-mix(in srgb, var(--c) 16%, transparent) .375rem, transparent .375rem, transparent .75rem);
+}
+.cal-seg.prov { border-left-style: dashed; }
+.tag-prov { color: var(--text); border-style: dashed; font-weight: 700; margin-left: 0; }
+.check-prov { padding: .25rem 0 0; font-size: .85rem; font-weight: 600; }
+.check-prov input { width: 1.25rem; height: 1.25rem; flex: 0 0 auto; }
+.sheet.compact .check-prov { margin-bottom: .25rem; }
