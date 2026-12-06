@@ -1,5 +1,5 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 04 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 05 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
@@ -139,7 +139,7 @@
   function mostraDettaglioGiorno() {
     var d = document.getElementById('ag-dettaglio');
     if (!d) return;
-    var limite = window.innerHeight - 66 - 110; /* tab bar + testata dettaglio */
+    var limite = window.innerHeight - 58 - 110; /* tab bar + testata dettaglio */
     var top = d.getBoundingClientRect().top;
     if (top > limite) window.scrollBy({ top: top - limite, behavior: 'smooth' });
   }

@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 04 =====
+/* ===== Organizzazione & Studio - Rev. 05 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -348,3 +348,49 @@ body { overflow-x: clip; }
 /* dettaglio del giorno (Settimana e Mese) */
 #ag-dettaglio { scroll-margin-bottom: calc(var(--nav-h) + 24px); }
 .detail-head .btn { white-space: normal; }
+
+/* ===== Rev. 05: niente barra titolo, tab bar a 6 voci, riga Agenda compatta, calendari a campiture ===== */
+:root { --nav-h: 58px; }
+.vista { padding-top: calc(8px + env(safe-area-inset-top)); }
+
+/* barra inferiore: 6 pulsanti compatti su una riga */
+.tab { min-width: 0; padding: 0 1px; gap: 1px; }
+.tab-ico { font-size: 1.25rem; }
+.tab-lbl { font-size: .64rem; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* riga 1 Agenda: [ Elenco | Settimana | Mese ] + Sync compatto */
+.ag-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ag-top .segment { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ag-top .segment button { padding: 8px 2px; font-size: .82rem; }
+.pill.sync-mini { flex: 0 0 auto; border: 0; font-family: inherit; font-size: .68rem; padding: 4px 8px; cursor: pointer; line-height: 1.2; }
+
+/* riga 2: categorie piccole e compatte (max ~2 righe): solo nome, colore nel bordino inferiore */
+.cat-chips { gap: 4px; padding: 0 0 6px; }
+.cat-chips .chip {
+  flex: 1 1 auto; padding: 3px 7px; font-size: 11px; line-height: 1.3; text-align: center;
+  border-radius: 8px; border-bottom: 3px solid var(--c, var(--border));
+}
+
+/* caselle giorno piu' grandi: Mese 72px, Settimana 86px */
+.cal-day { align-items: stretch; gap: 2px; padding: 3px 2px 2px; min-height: 72px; overflow: hidden; }
+.cal-week .cal-day { min-height: 86px; }
+.cal-day .dow, .cal-day .num { align-self: center; text-align: center; }
+.cal-day .num { font-size: .95rem; line-height: 22px; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 999px; color: var(--text); }
+
+/* OGGI = numero con badge azzurro */
+.cal-day.today { border-color: var(--border); box-shadow: none; }
+.cal-day.today .num { background: #0284c7; color: #fff; }
+/* GIORNO SELEZIONATO = bordo rosso, sfondo neutro (le campiture restano visibili) */
+.cal-day.sel { background: var(--card); color: var(--text); border: 2px solid #dc2626; padding: 2px 1px 1px; box-shadow: none; }
+.cal-day.sel .num, .cal-day.sel .dow { color: var(--text); }
+.cal-day.sel.today .num { color: #fff; }
+.cal-day.out { opacity: .38; }
+
+/* campiture: altezza proporzionale alla durata (flex-grow = minuti), colore categoria semitrasparente */
+.cal-fill { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; width: 100%; min-height: 0; overflow: hidden; }
+.cal-seg {
+  display: block; min-height: 11px; padding: 0 2px; overflow: hidden; white-space: nowrap; text-align: left;
+  border-left: 3px solid var(--c); border-radius: 2px;
+  font-size: 9px; line-height: 11px; font-weight: 700; color: var(--text);
+}
+.cal-more { flex: 0 0 auto; font-size: 9px; line-height: 10px; font-weight: 800; color: var(--hint); text-align: right; padding-right: 2px; }

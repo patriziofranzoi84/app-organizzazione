@@ -1,5 +1,5 @@
 /* agenda.js - Scheda Agenda: viste Elenco / Settimana / Mese
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 04 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 05 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -48,10 +48,26 @@
       '</div>' + UI.azioniCard('agenda', x.id) + '</div>';
   };
 
-  function dots(evs, max) {
-    return '<span class="dots">' + evs.slice(0, max).map(function (x) {
-      return '<i class="cdot" style="--c:' + A.catById(x.cat).colore + '"></i>';
-    }).join('') + (evs.length > max ? '<b class="more">+</b>' : '') + '</span>';
+  /* Rev. 05: colore categoria -> rgba semitrasparente */
+  function hexA(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  /* durata in minuti per il peso della campitura (senza ora fine -> 60 min) */
+  function pesoEv(x) {
+    var m = U.minuti(x.oraInizio, x.oraFine);
+    return Math.max(m && m > 0 ? m : 60, 20);
+  }
+  /* Campiture del giorno: una fascia per impegno, altezza proporzionale alla durata,
+     colore categoria al 30% con bordino pieno a sinistra e orario di inizio leggibile */
+  function fasce(evs, max) {
+    if (!evs.length) return '';
+    var vis = evs.slice(0, max), extra = evs.length - vis.length;
+    return '<span class="cal-fill">' + vis.map(function (x) {
+      var col = A.catById(x.cat).colore;
+      return '<span class="cal-seg" style="--c:' + col + ';background:' + hexA(col, 0.3) + ';flex:' + pesoEv(x) + ' 1 0px">' +
+        (x.oraInizio ? e(x.oraInizio) : '') + '</span>';
+    }).join('') + (extra > 0 ? '<span class="cal-more">+' + extra + '</span>' : '') + '</span>';
   }
 
   function nav(titolo, sub) {
@@ -103,8 +119,7 @@
     for (var i = 0; i < 7; i++) {
       var d = U.addDays(w.dal, i), evs = idx[d] || [];
       h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + '" data-action="ag-giorno" data-val="' + d + '">' +
-        '<span class="dow">' + DOW[i] + '</span><span class="num">' + U.dataDa(d).getDate() + '</span>' + dots(evs, 4) +
-        (evs.length ? '<span class="cnt">' + evs.length + '</span>' : '') + '</button>';
+        '<span class="dow">' + DOW[i] + '</span><span class="num">' + U.dataDa(d).getDate() + '</span>' + fasce(evs, 5) + '</button>';
     }
     return h + '</div>' + dettaglio(v.agendaGiorno, idx);
   };
@@ -121,7 +136,7 @@
     for (var d = inizio; d <= fine; d = U.addDays(d, 1)) {
       var evs = idx[d] || [];
       h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + (d.slice(0, 7) !== ym ? ' out' : '') +
-        '" data-action="ag-giorno" data-val="' + d + '"><span class="num">' + U.dataDa(d).getDate() + '</span>' + dots(evs, 4) + '</button>';
+        '" data-action="ag-giorno" data-val="' + d + '"><span class="num">' + U.dataDa(d).getDate() + '</span>' + fasce(evs, 4) + '</button>';
     }
     return h + '</div>' + dettaglio(v.agendaGiorno, idx);
   };
@@ -129,9 +144,10 @@
   /* ---------- Vista AGENDA (selettore) ---------- */
   UI.vAgenda = function () {
     var v = A.view;
-    var h = '<div class="segment seg3">' + [['elenco', '☰ Elenco'], ['settimana', '▦ Settimana'], ['mese', '▣ Mese']].map(function (s) {
+    var h = '<div class="ag-top"><div class="segment seg3">' + [['elenco', 'Elenco'], ['settimana', 'Settimana'], ['mese', 'Mese']].map(function (s) {
       return '<button data-action="agenda-vista" data-val="' + s[0] + '" class="' + (v.agendaVista === s[0] ? 'active' : '') + '">' + s[1] + '</button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+      '<button id="sync-pill" class="pill pill-off sync-mini" data-action="tab" data-tab="impostazioni" title="Stato sincronizzazione">Sync off</button></div>';
     h += UI.chipsCategorie('agenda-cat', v.agendaCat, false);
 
     var idx = UI.indiceEventi();

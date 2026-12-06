@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 04 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 05 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -27,11 +27,12 @@
   };
 
   UI.chipsCategorie = function (azione, corrente, soloFiltri) {
-    var h = '<div class="chips">' + UI.chip(azione, 'data-val="tutti"', 'Tutti', corrente === 'tutti');
+    var h = '<div class="chips cat-chips">' + UI.chip(azione, 'data-val="tutti"', 'Tutti', corrente === 'tutti');
     var ids = soloFiltri ? A.FILTRI_TODO.filter(function (i) { return i !== 'tutti'; }) : A.CATEGORIE.map(function (c) { return c.id; });
     ids.forEach(function (id) {
       var c = A.catById(id);
-      h += UI.chip(azione, 'data-val="' + c.id + '"', c.icona + ' ' + e(c.nome), corrente === c.id, c.colore, c.id === 'sopralluoghi');
+      /* Rev. 05: solo il nome (il colore e' nel bordino) per stare su max 2 righe */
+      h += UI.chip(azione, 'data-val="' + c.id + '"', e(c.nome), corrente === c.id, c.colore, c.id === 'sopralluoghi');
     });
     return h + '</div>';
   };
@@ -519,7 +520,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 04</b>: nessuno scorrimento orizzontale in nessuna schermata, filtri a capo automatico, pulsanti Modifica/Duplica/Elimina compatti su una riga, Agenda Settimana e Mese uniformate (tocco su un giorno = appuntamenti subito sotto, oggi selezionato di default).</li>' +
+      '<ul><li><b>Rev. 05</b>: barra titolo superiore rimossa, 📤 Condividi nella barra in basso, Sync compatto accanto a Elenco/Settimana/Mese, categorie compatte su 2 righe, calendari con campiture colorate proporzionali alla durata e orario di inizio, Oggi in azzurro e giorno selezionato con bordo rosso.</li>' +
+      '<li><b>Rev. 04</b>: nessuno scorrimento orizzontale in nessuna schermata, filtri a capo automatico, pulsanti Modifica/Duplica/Elimina compatti su una riga, Agenda Settimana e Mese uniformate (tocco su un giorno = appuntamenti subito sotto, oggi selezionato di default).</li>' +
       '<li><b>Rev. 03</b>: nuovo modulo Appuntamento compatto (tutto visibile senza scorrere), 8 categorie aggiornate, calcolo automatico Ora fine ⇄ Durata, Note auto-espandibili, pulsanti Annulla (sinistra) / Salva (destra).</li>' +
       '<li><b>Rev. 02</b>: nuova Agenda con viste Elenco / Settimana / Mese, pannello "Condividi &amp; Riepiloghi" (icona in alto), card più compatte.</li>' +
       '<li><b>Rev. 01</b>: struttura base – Agenda, Cose da fare, Contabilità &amp; Spese, Ore Massignan, Sync GitHub, backup JSON.</li></ul></div>' +
@@ -531,8 +533,8 @@
     var G = A.GH;
     var pill = document.getElementById('sync-pill');
     if (pill) {
-      var lbl = { off: 'Sync off', dirty: '● Da salvare', busy: '⟳ Sync…', ok: '✓ Sync', err: '⚠ Errore' }[G.stato];
-      pill.textContent = lbl; pill.className = 'pill pill-' + G.stato;
+      var lbl = { off: 'Sync off', dirty: '● Da salvare', busy: '⟳ Sync…', ok: '✓ Sync OK', err: '⚠ Errore' }[G.stato];
+      pill.textContent = lbl; pill.className = 'pill pill-' + G.stato + ' sync-mini';
     }
     var s = document.getElementById('gh-stato'), m = document.getElementById('gh-msg');
     if (s) s.textContent = { off: 'Non configurato', dirty: 'Modifiche da salvare', busy: 'Operazione in corso…', ok: 'Sincronizzato', err: 'Errore' }[G.stato];
@@ -545,7 +547,6 @@
     var fn = { agenda: UI.vAgenda, todo: UI.vTodo, conti: UI.vConti, ore: UI.vOre, impostazioni: UI.vImpostazioni }[v.tab];
     var y = window.scrollY;
     document.getElementById('vista').innerHTML = fn();
-    document.getElementById('titolo-vista').textContent = TITOLI[v.tab];
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === v.tab); });
     document.getElementById('fab').style.display = v.tab === 'impostazioni' ? 'none' : '';
     window.scrollTo(0, y);
