@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 02 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 03 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -58,14 +58,27 @@
   /* opz: {titolo, corpo, salvaLabel, onSalva(root)->false per non chiudere, onElimina, extra:[{label,fn,cls}]} */
   UI.modale = function (opz) {
     var root = document.getElementById('modal-root');
-    var h = '<div class="overlay" id="ovl"><div class="sheet"><h2>' + e(opz.titolo || '') + '</h2>' +
-      '<div id="modal-body">' + (opz.corpo || '') + '</div><div class="btn-row" id="modal-btns">';
-    if (opz.onSalva) h += '<button class="btn primary" id="m-salva">' + e(opz.salvaLabel || 'Salva') + '</button>';
-    (opz.extra || []).forEach(function (x, i) {
-      h += '<button class="btn ' + (x.cls || '') + '" data-extra="' + i + '">' + x.label + '</button>';
-    });
-    if (opz.onElimina) h += '<button class="btn danger" id="m-elimina">🗑 Elimina</button>';
-    h += '<button class="btn" id="m-chiudi">' + (opz.chiudiLabel || 'Annulla') + '</button></div></div></div>';
+    var haExtra = (opz.extra || []).length > 0;
+    var h = '<div class="overlay" id="ovl"><div class="sheet' + (opz.compatta ? ' compact' : '') + '"><h2>' + e(opz.titolo || '') + '</h2>' +
+      '<div id="modal-body">' + (opz.corpo || '') + '</div>';
+    if (haExtra) {
+      /* modali con molti pulsanti (condivisione): riga a capo automatico */
+      h += '<div class="btn-row" id="modal-btns">';
+      if (opz.onSalva) h += '<button class="btn primary" id="m-salva">' + e(opz.salvaLabel || 'Salva') + '</button>';
+      opz.extra.forEach(function (x, i) {
+        h += '<button class="btn ' + (x.cls || '') + '" data-extra="' + i + '">' + x.label + '</button>';
+      });
+      if (opz.onElimina) h += '<button class="btn danger" id="m-elimina">🗑 Elimina</button>';
+      h += '<button class="btn" id="m-chiudi">' + (opz.chiudiLabel || 'Annulla') + '</button></div>';
+    } else {
+      /* Rev. 03: barra pulsanti - ANNULLA (✕ rosso) a sinistra, SALVA a destra, eventuale 🗑 al centro */
+      h += '<div class="btn-bar" id="modal-btns">' +
+        '<button type="button" class="btn cancel" id="m-chiudi">' + (opz.chiudiLabel || '<span class="x">✕</span> Annulla') + '</button>' +
+        (opz.onElimina ? '<button type="button" class="btn danger icon" id="m-elimina" aria-label="Elimina" title="Elimina">🗑</button>' : '') +
+        (opz.onSalva ? '<button type="button" class="btn primary" id="m-salva">' + e(opz.salvaLabel || 'Salva') + '</button>' : '') +
+        '</div>';
+    }
+    h += '</div></div>';
     root.innerHTML = h;
 
     var body = document.getElementById('modal-body');
@@ -84,8 +97,10 @@
     (opz.extra || []).forEach(function (x, i) {
       root.querySelector('[data-extra="' + i + '"]').onclick = function () { x.fn(body); };
     });
-    /* eventuale calcolo durata live */
+    /* eventuale calcolo durata live (ore) / calcolo bidirezionale (agenda) / note auto-espandibili */
     UI.aggiornaDurata(body);
+    UI.initFormAgenda(body);
+    UI.autoGrowTutti(body);
   };
 
   UI.conferma = function (messaggio, onSi, labelSi) {
@@ -173,7 +188,78 @@
     box.innerHTML = m == null ? 'Durata: —' : 'Durata: <span class="ok-txt">' + U.fmtDurata(m) + '</span> (' + U.fmtOre(m) + ')';
   };
 
+  /* ---------- Rev. 03: durata <-> ora fine (form agenda) e note auto-grow ---------- */
+  UI.DURATE = [30, 45, 60, 90, 120, 180, 240]; /* minuti: 30m 45m 1h 1h 30m 2h 3h 4h */
+
+  UI.optDurate = function () {
+    return '<option value="">—</option>' + UI.DURATE.map(function (m) {
+      return '<option value="' + m + '">' + U.fmtDurCompatta(m) + '</option>';
+    }).join('');
+  };
+
+  UI.initFormAgenda = function (scope) {
+    var sel = scope.querySelector('#ag-durata');
+    if (!sel) return;
+    var ini = scope.querySelector('[name=oraInizio]'), fin = scope.querySelector('[name=oraFine]');
+
+    /* imposta la durata; se non è tra i valori standard aggiunge una voce "personalizzata" (es. 2h 30m) */
+    function setDurata(min) {
+      var vecchia = sel.querySelector('option[data-custom]');
+      if (vecchia) vecchia.remove();
+      if (!min) { sel.value = ''; return; }
+      if (!sel.querySelector('option[value="' + min + '"]')) {
+        var o = document.createElement('option');
+        o.value = String(min); o.textContent = U.fmtDurCompatta(min); o.setAttribute('data-custom', '1');
+        var dopo = null;
+        Array.prototype.forEach.call(sel.options, function (x) {
+          if (!dopo && x.value !== '' && +x.value > min) dopo = x;
+        });
+        sel.insertBefore(o, dopo);
+      }
+      sel.value = String(min);
+    }
+    /* Ora fine -> Durata */
+    function daFine() {
+      if (ini.value && fin.value) setDurata(U.minuti(ini.value, fin.value));
+    }
+    /* Ora inizio / Durata -> Ora fine */
+    function daInizioDurata() {
+      var m = +sel.value;
+      if (ini.value && m) fin.value = U.aggiungiMinuti(ini.value, m);
+    }
+
+    ini.addEventListener('input', function () {
+      if (!ini.value) return;
+      if (+sel.value) daInizioDurata(); else daFine();
+    });
+    ini.addEventListener('change', function () {
+      if (!ini.value) return;
+      if (+sel.value) daInizioDurata(); else daFine();
+    });
+    fin.addEventListener('input', daFine);
+    fin.addEventListener('change', daFine);
+    sel.addEventListener('change', function () {
+      if (!+sel.value) { fin.value = ''; return; }
+      daInizioDurata();
+    });
+
+    daFine(); /* in modifica: calcola la durata dagli orari già salvati */
+  };
+
+  /* Textarea che cresce con il testo (parte da 1 riga) */
+  UI.autoGrow = function (ta) {
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + (ta.offsetHeight - ta.clientHeight)) + 'px';
+  };
+  UI.autoGrowTutti = function (scope) {
+    Array.prototype.forEach.call(scope.querySelectorAll('textarea.autogrow'), function (ta) {
+      UI.autoGrow(ta);
+      ta.addEventListener('input', function () { UI.autoGrow(ta); });
+    });
+  };
+
   /* ---------- Campi form ---------- */
+  var CAT_DEF = 'lavori'; /* categoria predefinita (era "Miei" fino alla Rev. 02) */
   function optCat(sel) {
     return A.CATEGORIE.map(function (c) {
       return '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + c.icona + ' ' + e(c.nome) + '</option>';
@@ -197,7 +283,7 @@
         '<input class="pos-input" name="importo" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00" value="' + (cents ? U.fmtCentesimi(cents) : '') + '"> ') +
       fld('Causale / Descrizione', inp('causale', 'text', it.causale, 'required')) +
       '<div class="grid2">' +
-      fld('Categoria', '<select name="cat">' + optCat(it.cat || 'miei') + '</select>') +
+      fld('Categoria', '<select name="cat">' + optCat(it.cat || CAT_DEF) + '</select>') +
       fld('Metodo pagamento', '<select name="metodo">' + A.METODI.map(function (m) {
         return '<option' + (m === (it.metodo || 'Carta') ? ' selected' : '') + '>' + m + '</option>';
       }).join('') + '</select>') + '</div>' +
@@ -208,17 +294,20 @@
     it = it || {};
     var h = '<form autocomplete="off">';
     if (coll === 'agenda') {
-      h += fld('Titolo', inp('titolo', 'text', it.titolo, 'required')) +
-        fld('Categoria', '<select name="cat">' + optCat(it.cat || 'miei') + '</select>') +
-        fld('Data', inp('data', 'date', it.data || U.oggi(), 'required')) +
-        '<div class="grid2">' + fld('Ora inizio', inp('oraInizio', 'time', it.oraInizio, 'oninput="App.UI.aggiornaDurata(this.form)"')) +
-        fld('Ora fine', inp('oraFine', 'time', it.oraFine, 'oninput="App.UI.aggiornaDurata(this.form)"')) + '</div>' +
-        '<div class="calc-box" id="calc-durata">Durata: —</div>' +
-        fld('Luogo', inp('luogo', 'text', it.luogo)) +
-        fld('Note', '<textarea name="note">' + e(it.note || '') + '</textarea>');
+      /* Rev. 03: modulo compatto - Titolo / Categoria+Data / Inizio+Fine+Durata / Note (1 riga, auto-grow).
+         Il luogo non è più nel modulo: il valore già salvato viene conservato (campo nascosto). */
+      h = '<form autocomplete="off" class="f-agenda">' +
+        fld('Titolo', inp('titolo', 'text', it.titolo, 'required')) +
+        '<div class="grid2">' + fld('Categoria', '<select name="cat">' + optCat(it.cat || CAT_DEF) + '</select>') +
+        fld('Data', inp('data', 'date', it.data || U.oggi(), 'required')) + '</div>' +
+        '<div class="grid3">' + fld('Ora inizio', inp('oraInizio', 'time', it.oraInizio)) +
+        fld('Ora fine', inp('oraFine', 'time', it.oraFine)) +
+        fld('Durata', '<select name="durata" id="ag-durata">' + UI.optDurate() + '</select>') + '</div>' +
+        '<input type="hidden" name="luogo" value="' + e(it.luogo || '') + '">' +
+        fld('Note', '<textarea name="note" class="autogrow" rows="1">' + e(it.note || '') + '</textarea>');
     } else if (coll === 'todo') {
       h += fld('Attività', inp('titolo', 'text', it.titolo, 'required')) +
-        fld('Categoria', '<select name="cat">' + optCat(it.cat || 'miei') + '</select>') +
+        fld('Categoria', '<select name="cat">' + optCat(it.cat || CAT_DEF) + '</select>') +
         fld('Tipologia', '<select name="tipo">' + optLista(A.TODO_TIPI, it.tipo || 'generico') + '</select>') +
         '<div class="grid2">' +
         fld('Urgenza', '<select name="urgenza">' + optLista(A.URGENZE, it.urgenza || 'media') + '</select>') +
@@ -230,7 +319,7 @@
         fld('Stato', '<select name="stato">' + optLista(A.CONTI_STATI, it.stato || 'preventivo') + '</select>') +
         '<div class="grid2">' + fld('Importo (€)', inp('importo', 'text', it.importo != null ? String(it.importo).replace('.', ',') : '', 'inputmode="decimal" placeholder="0,00"')) +
         fld('Data scadenza', inp('scadenza', 'date', it.scadenza)) + '</div>' +
-        fld('Categoria', '<select name="cat">' + optCat(it.cat || 'miei') + '</select>');
+        fld('Categoria', '<select name="cat">' + optCat(it.cat || CAT_DEF) + '</select>');
     } else if (coll === 'spese') {
       h += UI.campiSpesa(it);
     } else if (coll === 'ore') {
@@ -430,7 +519,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 02</b>: nuova Agenda con viste Elenco / Settimana / Mese, pannello "Condividi &amp; Riepiloghi" (icona in alto), card più compatte.</li>' +
+      '<ul><li><b>Rev. 03</b>: nuovo modulo Appuntamento compatto (tutto visibile senza scorrere), 8 categorie aggiornate, calcolo automatico Ora fine ⇄ Durata, Note auto-espandibili, pulsanti Annulla (sinistra) / Salva (destra).</li>' +
+      '<li><b>Rev. 02</b>: nuova Agenda con viste Elenco / Settimana / Mese, pannello "Condividi &amp; Riepiloghi" (icona in alto), card più compatte.</li>' +
       '<li><b>Rev. 01</b>: struttura base – Agenda, Cose da fare, Contabilità &amp; Spese, Ore Massignan, Sync GitHub, backup JSON.</li></ul></div>' +
       '<div class="footer-credit">' + e(A.Cfg.CREDITI) + '</div>';
     return h;

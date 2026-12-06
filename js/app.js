@@ -1,5 +1,5 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 02 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 03 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
@@ -56,6 +56,7 @@
     }
     var modifica = item && !duplica;
     UI.modale({
+      compatta: coll === 'agenda', /* Rev. 03: modulo appuntamento compatto */
       titolo: (modifica ? 'Modifica ' : duplica ? 'Duplica ' : 'Nuovo/a ') + NOMI[coll],
       corpo: UI.form(coll, base),
       onSalva: function (body) {

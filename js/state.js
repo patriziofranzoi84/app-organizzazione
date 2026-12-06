@@ -1,29 +1,32 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 02 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 03 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 02',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 02",
+    VERSIONE: 'Rev. 03',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 03",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
 
+  /* Rev. 03: 8 categorie, in quest'ordine (menu, filtri, pallini calendario, badge) */
   App.CATEGORIE = [
-    { id: 'miei',         nome: 'Miei',                 colore: '#0284c7', icona: '👤' },
-    { id: 'massignan',    nome: 'Ing. Massignan',       colore: '#16a34a', icona: '🏢' },
-    { id: 'multites',     nome: 'Multites',             colore: '#ea580c', icona: '🏭' },
-    { id: 'ripetizioni',  nome: 'Ripetizioni',          colore: '#64748b', icona: '📚' },
-    { id: 'sopralluoghi', nome: 'Sopralluoghi',         colore: '#eab308', icona: '📍' },
-    { id: 'sicurezza',    nome: 'Sicurezza',            colore: '#dc2626', icona: '🦺' },
-    { id: 'svago',        nome: 'Svago / Media',        colore: '#9333ea', icona: '🎬' },
-    { id: 'famiglia',     nome: 'Famiglia / Personale', colore: '#0d9488', icona: '🏠' }
+    { id: 'personali',    nome: 'Personali',    colore: '#0d9488', icona: '👤' },
+    { id: 'lavori',       nome: 'Lavori',       colore: '#0284c7', icona: '💼' },
+    { id: 'sopralluoghi', nome: 'Sopralluoghi', colore: '#eab308', icona: '📍' },
+    { id: 'famiglia',     nome: 'Famiglia',     colore: '#e11d48', icona: '👪' },
+    { id: 'multites',     nome: 'Multites',     colore: '#ea580c', icona: '🏭' },
+    { id: 'massignan',    nome: 'Massignan',    colore: '#16a34a', icona: '🏢' },
+    { id: 'ripetizioni',  nome: 'Ripetizioni',  colore: '#64748b', icona: '📚' },
+    { id: 'svago',        nome: 'Svago/media',  colore: '#9333ea', icona: '🎬' }
   ];
-  /* Filtri rapidi della scheda "Cose da fare" */
-  App.FILTRI_TODO = ['tutti', 'miei', 'massignan', 'multites', 'ripetizioni', 'sicurezza', 'svago'];
+  /* Filtri rapidi della scheda "Cose da fare": Tutti + le 8 categorie */
+  App.FILTRI_TODO = ['tutti'].concat(App.CATEGORIE.map(function (c) { return c.id; }));
+  /* Vecchi id categoria (Rev. 01-02) -> nuovi id (migrazione dati una tantum) */
+  App.CAT_MIGRAZIONE = { miei: 'lavori', sicurezza: 'lavori', famiglia: 'personali' };
 
   App.TODO_TIPI = [
     { id: 'generico',  nome: 'Lavoro generico',              icona: '🛠️' },
@@ -118,6 +121,17 @@
     fmtOre: function (min) {
       return ((min || 0) / 60).toFixed(2).replace('.', ',') + ' h';
     },
+    /* "09:00" + 90 min -> "10:30" (oltre la mezzanotte riparte da 00:00) */
+    aggiungiMinuti: function (hhmm, min) {
+      var p = hhmm.split(':');
+      var tot = (((+p[0] * 60 + +p[1] + min) % 1440) + 1440) % 1440;
+      return U.pad(Math.floor(tot / 60)) + ':' + U.pad(tot % 60);
+    },
+    /* 150 -> "2h 30m" */
+    fmtDurCompatta: function (min) {
+      var h = Math.floor(min / 60), m = min % 60;
+      return (h ? h + 'h' : '') + (h && m ? ' ' : '') + (m ? m + 'm' : '');
+    },
     fmtEuro: function (v) {
       return (Number(v) || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
     },
@@ -182,7 +196,7 @@
 
     vuoto: function () {
       return {
-        meta: { app: 'Organizzazione & Studio', versione: App.Cfg.VERSIONE, autore: 'Ing. Patrizio Franzoi', aggiornato: null },
+        meta: { app: 'Organizzazione & Studio', versione: App.Cfg.VERSIONE, autore: 'Ing. Patrizio Franzoi', aggiornato: null, catRev: 3 },
         agenda: [], todo: [], contabilita: [], spese: [], ore: []
       };
     },
@@ -190,7 +204,18 @@
       var v = S.vuoto();
       if (!d || typeof d !== 'object') return v;
       COLL.forEach(function (k) { v[k] = Array.isArray(d[k]) ? d[k] : []; });
+      var catRev = (d.meta && d.meta.catRev) || 0;
       v.meta = Object.assign(v.meta, d.meta || {});
+      v.meta.versione = App.Cfg.VERSIONE;
+      /* migrazione una tantum dei vecchi id categoria (dati salvati prima della Rev. 03) */
+      if (catRev < 3) {
+        ['agenda', 'todo', 'contabilita', 'spese'].forEach(function (k) {
+          v[k].forEach(function (x) {
+            if (x && App.CAT_MIGRAZIONE[x.cat]) x.cat = App.CAT_MIGRAZIONE[x.cat];
+          });
+        });
+      }
+      v.meta.catRev = 3;
       return v;
     },
     init: function () {
