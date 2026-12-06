@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 05 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 06 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -495,9 +495,32 @@
   };
 
   /* ---------- Vista IMPOSTAZIONI ---------- */
+  /* Rev. 06: sezione "Dimensione Caratteri (Zoom Testo)" - 8 step + A-/A+ + anteprima; salvata per dispositivo (App.Scala) */
+  function sezioneFont() {
+    var Sc = A.Scala, p = Sc.get();
+    return '<div class="section-title" style="margin-top:4px">Dimensione Caratteri (Zoom Testo)</div><div class="card plain">' +
+      '<div class="fs-row"><button class="btn small" data-action="font-step" data-val="-1" aria-label="Riduci caratteri">A−</button>' +
+      '<div class="fs-cur">Attuale: <b id="fs-val">' + (p === 0 ? '0% (Standard)' : Sc.etichetta(p)) + '</b></div>' +
+      '<button class="btn small" data-action="font-step" data-val="1" aria-label="Aumenta caratteri">A+</button></div>' +
+      '<div class="fs-grid">' + Sc.VALORI.map(function (v) {
+        return '<button class="chip' + (v === p ? ' active' : '') + '" data-action="font-scala" data-val="' + v + '">' + (v === 0 ? '0% Std' : Sc.etichetta(v)) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="fs-preview">Anteprima testo: Sopralluogo cantiere ore 09:30</div>' +
+      '<div class="note">La dimensione vale solo per questo dispositivo (non viene sincronizzata su GitHub): puoi usarne una diversa su smartphone e su PC.</div></div>';
+  }
+  /* aggiorna pulsanti attivi ed etichetta senza ridisegnare la scheda (i campi GitHub non salvati restano) */
+  UI.aggiornaScala = function () {
+    var p = A.Scala.get();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-action="font-scala"]'), function (b) {
+      b.classList.toggle('active', +b.dataset.val === p);
+    });
+    var l = document.getElementById('fs-val');
+    if (l) l.textContent = p === 0 ? '0% (Standard)' : A.Scala.etichetta(p);
+  };
+
   UI.vImpostazioni = function () {
     var c = A.GH.cfg;
-    var h = '<div class="section-title" style="margin-top:4px">Connessione GitHub</div><div class="card plain">' +
+    var h = sezioneFont() + '<div class="section-title">Connessione GitHub</div><div class="card plain">' +
       '<div class="grid2">' + fld('Owner (username)', '<input id="gh-owner" value="' + e(c.owner) + '" autocapitalize="off" autocomplete="off">') +
       fld('Repository', '<input id="gh-repo" value="' + e(c.repo) + '" autocapitalize="off" autocomplete="off">') + '</div>' +
       '<div class="grid2">' + fld('Branch', '<input id="gh-branch" value="' + e(c.branch) + '" autocapitalize="off">') +
@@ -520,7 +543,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 05</b>: barra titolo superiore rimossa, 📤 Condividi nella barra in basso, Sync compatto accanto a Elenco/Settimana/Mese, categorie compatte su 2 righe, calendari con campiture colorate proporzionali alla durata e orario di inizio, Oggi in azzurro e giorno selezionato con bordo rosso.</li>' +
+      '<ul><li><b>Rev. 06</b>: nuova sezione "Dimensione Caratteri (Zoom Testo)" in Impostazioni: da -20% a +15% con A-/A+ e anteprima, salvata solo sul dispositivo (localStorage), applicata all\'avvio prima del rendering.</li>' +
+      '<li><b>Rev. 05</b>: barra titolo superiore rimossa, 📤 Condividi nella barra in basso, Sync compatto accanto a Elenco/Settimana/Mese, categorie compatte su 2 righe, calendari con campiture colorate proporzionali alla durata e orario di inizio, Oggi in azzurro e giorno selezionato con bordo rosso.</li>' +
       '<li><b>Rev. 04</b>: nessuno scorrimento orizzontale in nessuna schermata, filtri a capo automatico, pulsanti Modifica/Duplica/Elimina compatti su una riga, Agenda Settimana e Mese uniformate (tocco su un giorno = appuntamenti subito sotto, oggi selezionato di default).</li>' +
       '<li><b>Rev. 03</b>: nuovo modulo Appuntamento compatto (tutto visibile senza scorrere), 8 categorie aggiornate, calcolo automatico Ora fine ⇄ Durata, Note auto-espandibili, pulsanti Annulla (sinistra) / Salva (destra).</li>' +
       '<li><b>Rev. 02</b>: nuova Agenda con viste Elenco / Settimana / Mese, pannello "Condividi &amp; Riepiloghi" (icona in alto), card più compatte.</li>' +

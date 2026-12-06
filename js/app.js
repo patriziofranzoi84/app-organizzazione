@@ -1,5 +1,5 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 05 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 06 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
@@ -139,7 +139,9 @@
   function mostraDettaglioGiorno() {
     var d = document.getElementById('ag-dettaglio');
     if (!d) return;
-    var limite = window.innerHeight - 58 - 110; /* tab bar + testata dettaglio */
+    /* Rev. 06: l'altezza della tab bar scala con lo zoom testo, quindi si legge dal DOM */
+    var tb = document.getElementById('tabbar');
+    var limite = window.innerHeight - (tb ? tb.offsetHeight : 58) - 110; /* tab bar + testata dettaglio */
     var top = d.getBoundingClientRect().top;
     if (top > limite) window.scrollBy({ top: top - limite, behavior: 'smooth' });
   }
@@ -229,6 +231,9 @@
         S.update('todo', id, { fatto: !x.fatto, completatoIl: x.fatto ? '' : new Date().toISOString() });
         break;
       case 'share-apri': UI.modaleShare(testoAgenda); break;
+      /* Rev. 06: zoom testo (per dispositivo): scelta diretta dal pulsante oppure A- / A+ */
+      case 'font-scala': A.Scala.imposta(parseInt(val, 10)); UI.aggiornaScala(); break;
+      case 'font-step': A.Scala.step(parseInt(val, 10)); UI.aggiornaScala(); break;
       case 'ore-export-txt': UI.modaleCondividi('Riepilogo ore ' + U.fmtMese(v.oreMese), testoOre()); break;
       case 'ore-export-csv':
         U.scarica('ore_massignan_' + v.oreMese + '.csv', csvOre(), 'text/csv;charset=utf-8');

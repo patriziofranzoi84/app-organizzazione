@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 05 =====
+/* ===== Organizzazione & Studio - Rev. 06 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -31,12 +31,15 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* Rev. 06: scala tipografica globale. --font-scale e' impostata da js/scala.js (localStorage del dispositivo).
+   Tutto il testo e le misure dell'interfaccia sono in rem/em, quindi seguono questa unica base. */
+html { font-size: calc(16px * var(--font-scale, 1)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { margin: 0; padding: 0; }
 body {
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.4;
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
 }
@@ -410,3 +413,80 @@ body { overflow-x: clip; }
   border-radius: 7px; border-bottom: 3px solid var(--c, var(--border));
 }
 .cal-nav { margin: 2px 0 6px; }
+
+/* ===== Rev. 06: zoom testo globale (-20% ... +15%) =====
+   Base: html { font-size: calc(16px * var(--font-scale)) } (vedi inizio file). Qui tutte le misure rimaste in px
+   (testi, pulsanti, campi, tab bar, calendari) sono riscritte in rem, cosi' l'intera interfaccia si ridimensiona
+   in modo uniforme. Nessun elemento deve uscire dallo schermo nemmeno a +15%: overflow-x nascosto, minmax(0,1fr), ellipsis. */
+:root { --nav-h: 3.625rem; }
+html, body { max-width: 100%; overflow-x: hidden; }
+body { overflow-x: clip; }
+
+.icon-btn { width: 2.625rem; height: 2.625rem; border-radius: .75rem; }
+.fab { width: 3.625rem; height: 3.625rem; right: 1rem; }
+
+/* pulsanti */
+.btn { min-height: 2.875rem; padding: .625rem 1rem; border-radius: .75rem; }
+.btn.small { min-height: 2.375rem; padding: .375rem .75rem; }
+.card .btn.small { min-height: 2rem; }
+.card-actions { gap: .375rem; margin-top: .5rem; }
+.card-actions .btn { min-height: 2rem; padding: .25rem .375rem; font-size: .75rem; border-radius: .5625rem; }
+.btn-bar .btn { min-width: 7.5rem; }
+.btn-bar .btn.icon { min-width: 3rem; }
+.sheet.compact .btn-bar .btn { min-height: 2.75rem; }
+
+/* card e chip */
+.card { padding: .6875rem .75rem; }
+.chip { padding: .375rem .6875rem; }
+.segment button { padding-top: .6875rem; padding-bottom: .6875rem; }
+.ag-top .segment button { padding-top: .375rem; padding-bottom: .375rem; }
+.pill.sync-mini { padding: .1875rem .4375rem; }
+
+/* categorie: griglia fissa 5 colonne x 2 righe, altezza in rem */
+.cat-chips { gap: .1875rem; }
+.cat-chips .chip {
+  height: 1.5rem; padding: 0 .125rem; font-size: .625rem; line-height: 1.3125rem;
+  letter-spacing: -.006rem; border-radius: .4375rem; border-bottom-width: .1875rem;
+}
+
+/* campi dei moduli */
+.field input, .field select, .field textarea { min-height: 3rem; padding: .625rem .75rem; border-radius: .75rem; }
+.field textarea { min-height: 5.25rem; }
+.sheet.compact .field input,
+.sheet.compact .field select,
+.sheet.compact .field textarea { min-height: 2.625rem; padding: .5rem .625rem; border-radius: .625rem; }
+.sheet.compact .field textarea { height: 2.625rem; }
+.sheet.compact .grid3 input,
+.sheet.compact .grid3 select { padding-left: .375rem; padding-right: .25rem; }
+
+/* tab bar: icone e etichette seguono la scala; le etichette non escono mai dal pulsante */
+.tab { padding: 0 .0625rem; }
+.tab-lbl { max-width: 100%; }
+
+/* calendari: caselle, numero del giorno e campiture in rem */
+.cal-day { min-height: 4.5rem; padding: .1875rem .125rem .125rem; }
+.cal-week .cal-day { min-height: 5.375rem; }
+.cal-day .num { line-height: 1.375rem; min-width: 1.375rem; height: 1.375rem; padding: 0 .1875rem; }
+.cal-day.sel { padding: .125rem .0625rem .0625rem; }
+.cal-seg { min-height: .6875rem; padding: 0 .125rem; font-size: .5625rem; line-height: .6875rem; }
+.cal-more { font-size: .5625rem; line-height: .625rem; }
+.ev-time { flex-basis: 3.875rem; }
+
+/* testi lunghi sempre a capo: niente scorrimento laterale a +15% */
+.card-title, .card-sub, .tag, .badge, .stat .val, .fs-preview { overflow-wrap: anywhere; }
+.badge { max-width: 100%; white-space: normal; }
+
+/* sezione Impostazioni > Dimensione Caratteri (Zoom Testo) */
+.fs-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .625rem; }
+.fs-row .btn { flex: 0 0 auto; min-width: 3.25rem; font-size: 1rem; font-weight: 800; }
+.fs-cur { flex: 1 1 auto; min-width: 0; text-align: center; font-size: .9rem; }
+.fs-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .375rem; }
+.fs-grid .chip {
+  width: 100%; min-width: 0; padding: .5rem .125rem; font-size: .8rem; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fs-preview {
+  margin-top: .75rem; padding: .625rem .75rem; border-radius: .75rem;
+  background: var(--bg); border: 1px dashed var(--border);
+  font-size: 1rem; font-weight: 600;
+}
