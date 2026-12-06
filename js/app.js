@@ -1,12 +1,12 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 01 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 02 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
 
   A.view = {
     tab: 'agenda',
-    agendaFiltro: 'future', agendaCat: 'tutti', agendaRef: U.oggi(),
+    agendaVista: 'elenco', agendaGiorno: U.oggi(), agendaPassati: false, agendaCat: 'tutti',
     todoCat: 'tutti', todoFatti: false,
     contSub: 'conti', contStato: 'tutti',
     speseMese: U.meseCorrente(),
@@ -44,9 +44,10 @@
   }
 
   /* ---------- Apertura form (nuovo / modifica / duplica) ---------- */
-  function apriForm(coll, id, duplica) {
+  /* prefill: valori iniziali per un nuovo elemento (es. {data:'2026-12-07'}) */
+  function apriForm(coll, id, duplica, prefill) {
     var item = id ? S.get(coll, id) : null;
-    var base = item ? JSON.parse(JSON.stringify(item)) : null;
+    var base = item ? JSON.parse(JSON.stringify(item)) : (prefill || null);
     if (duplica && base) {
       delete base.id; delete base.creato;
       if (coll === 'agenda') base.data = U.addDays(base.data, 7);
@@ -78,8 +79,8 @@
   }
 
   /* ---------- Condivisione agenda ---------- */
-  function righeGiorno(iso) {
-    return S.lista('agenda').filter(function (x) { return x.data === iso; })
+  function righeGiorno(iso, cat) {
+    return S.lista('agenda').filter(function (x) { return x.data === iso && (!cat || cat === 'tutti' || x.cat === cat); })
       .sort(function (a, b) { return (a.oraInizio || '') < (b.oraInizio || '') ? -1 : 1; })
       .map(function (x) {
         var m = U.minuti(x.oraInizio, x.oraFine);
@@ -88,20 +89,46 @@
           ' [' + A.catById(x.cat).nome + ']' + (x.luogo ? ' – 📍 ' + x.luogo : '') + (x.note ? '\n   ' + x.note : '');
       });
   }
-  function testoGiorno(iso) {
-    var r = righeGiorno(iso);
-    var t = '📅 ' + cap(U.fmtData(iso, true)) + '\n';
-    return t + (r.length ? r.join('\n') : 'Nessun impegno.');
-  }
-  function testoSettimana(iso) {
-    var w = U.settimana(iso);
-    var t = '🗓️ Settimana dal ' + U.fmtDataBreve(w.dal) + ' al ' + U.fmtDataBreve(w.al) + '\n';
-    var vuota = true;
-    for (var i = 0; i < 7; i++) {
-      var d = U.addDays(w.dal, i), r = righeGiorno(d);
-      if (r.length) { vuota = false; t += '\n📅 ' + cap(U.fmtData(d, true)) + '\n' + r.join('\n') + '\n'; }
+  /* Periodo -> [dal, al] */
+  function intervalloPeriodo(p, dal, al) {
+    var o = U.oggi(), w;
+    switch (p) {
+      case 'oggi': return [o, o];
+      case 'domani': var d = U.addDays(o, 1); return [d, d];
+      case 'settimana': w = U.settimana(o); return [w.dal, w.al];
+      case 'prossima': w = U.settimana(U.addDays(o, 7)); return [w.dal, w.al];
+      default:
+        dal = dal || o; al = al || dal;
+        return al < dal ? [al, dal] : [dal, al];
     }
-    return vuota ? t + '\nNessun impegno in settimana.' : t.trim();
+  }
+  /* Testo da condividere: un giorno solo oppure un intervallo (max 62 giorni) */
+  function testoAgenda(p, dal, al, cat) {
+    var r = intervalloPeriodo(p, dal, al), a = r[0], b = r[1];
+    var catTxt = cat && cat !== 'tutti' ? ' – ' + A.catById(cat).nome : '';
+    if (a === b) {
+      var righe = righeGiorno(a, cat);
+      return '📅 ' + cap(U.fmtData(a, true)) + catTxt + '\n' + (righe.length ? righe.join('\n') : 'Nessun impegno.');
+    }
+    var t = '🗓️ Impegni dal ' + U.fmtDataBreve(a) + ' al ' + U.fmtDataBreve(b) + catTxt + '\n';
+    var vuota = true;
+    for (var d = a, n = 0; d <= b && n < 62; d = U.addDays(d, 1), n++) {
+      var rr = righeGiorno(d, cat);
+      if (rr.length) { vuota = false; t += '\n📅 ' + cap(U.fmtData(d, true)) + '\n' + rr.join('\n') + '\n'; }
+    }
+    return vuota ? t + '\nNessun impegno nel periodo.' : t.trim();
+  }
+
+  /* Navigazione agenda: settimana ±7 giorni, mese ±1 */
+  function spostaAgenda(dir) {
+    var v = A.view;
+    if (v.agendaVista === 'settimana') { v.agendaGiorno = U.addDays(v.agendaGiorno, dir * 7); }
+    else if (v.agendaVista === 'mese') {
+      var p = v.agendaGiorno.split('-');
+      var ym = U.isoDa(new Date(+p[0], +p[1] - 1 + dir, 1)).slice(0, 7);
+      v.agendaGiorno = ym === U.meseCorrente() ? U.oggi() : ym + '-01';
+    }
+    UI.render();
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
@@ -166,7 +193,13 @@
     var v = A.view, a = el.dataset.action, val = el.dataset.val, id = el.dataset.id, coll = el.dataset.coll;
     switch (a) {
       case 'tab': v.tab = el.dataset.tab; window.scrollTo(0, 0); UI.render(); break;
-      case 'agenda-filtro': v.agendaFiltro = val; UI.render(); break;
+      case 'agenda-vista': v.agendaVista = val; UI.render(); break;
+      case 'agenda-passati': v.agendaPassati = !v.agendaPassati; UI.render(); break;
+      case 'ag-giorno': v.agendaGiorno = val; UI.render(); break;
+      case 'ag-oggi': v.agendaGiorno = U.oggi(); UI.render(); break;
+      case 'ag-prev': spostaAgenda(-1); break;
+      case 'ag-next': spostaAgenda(1); break;
+      case 'agenda-aggiungi': apriForm('agenda', null, false, { data: val }); break;
       case 'agenda-cat': v.agendaCat = val; UI.render(); break;
       case 'todo-cat': v.todoCat = val; UI.render(); break;
       case 'todo-mostra-fatti': v.todoFatti = !v.todoFatti; UI.render(); break;
@@ -179,8 +212,7 @@
         var x = S.get('todo', id);
         S.update('todo', id, { fatto: !x.fatto, completatoIl: x.fatto ? '' : new Date().toISOString() });
         break;
-      case 'share-giorno': UI.modaleCondividi('Impegni del giorno', testoGiorno(v.agendaRef)); break;
-      case 'share-settimana': UI.modaleCondividi('Impegni della settimana', testoSettimana(v.agendaRef)); break;
+      case 'share-apri': UI.modaleShare(testoAgenda); break;
       case 'ore-export-txt': UI.modaleCondividi('Riepilogo ore ' + U.fmtMese(v.oreMese), testoOre()); break;
       case 'ore-export-csv':
         U.scarica('ore_massignan_' + v.oreMese + '.csv', csvOre(), 'text/csv;charset=utf-8');
@@ -204,14 +236,14 @@
   document.getElementById('fab').addEventListener('click', function () {
     var v = A.view;
     var coll = { agenda: 'agenda', todo: 'todo', conti: v.contSub === 'conti' ? 'contabilita' : 'spese', ore: 'ore' }[v.tab];
-    if (coll) apriForm(coll);
+    var prefill = (coll === 'agenda' && v.agendaVista !== 'elenco') ? { data: v.agendaGiorno } : null;
+    if (coll) apriForm(coll, null, false, prefill);
   });
 
   /* Campi filtro (data / mese) */
   document.addEventListener('change', function (ev) {
     var t = ev.target, v = A.view;
-    if (t.id === 'agenda-ref') { v.agendaRef = t.value || U.oggi(); }
-    else if (t.id === 'spese-mese') { v.speseMese = t.value || U.meseCorrente(); UI.render(); }
+    if (t.id === 'spese-mese') { v.speseMese = t.value || U.meseCorrente(); UI.render(); }
     else if (t.id === 'ore-mese') { v.oreMese = t.value || U.meseCorrente(); UI.render(); }
     else if (t.id === 'file-restore') {
       var file = t.files && t.files[0];

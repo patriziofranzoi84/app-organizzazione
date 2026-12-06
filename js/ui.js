@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 01 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 02 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -8,7 +8,7 @@
   var UI = A.UI = {};
 
   var TITOLI = {
-    agenda: 'Agenda / Cronoprogramma',
+    agenda: 'Agenda',
     todo: 'Cose da fare',
     conti: 'Contabilità & Spese',
     ore: 'Ore Ing. Massignan',
@@ -95,28 +95,73 @@
     });
   };
 
+  /* Apre un link esterno (dentro Telegram usa le API native) */
+  function apriLink(url, telegram) {
+    var tg = window.Telegram && Telegram.WebApp;
+    if (tg && tg.initData) {
+      if (telegram && tg.openTelegramLink) return tg.openTelegramLink(url);
+      if (tg.openLink) return tg.openLink(url);
+    }
+    window.open(url, '_blank');
+  }
+
+  /* Pulsanti di condivisione comuni; getTesto() ritorna il testo corrente */
+  UI.extraShare = function (getTesto) {
+    function esito(ok) { UI.toast(ok ? 'Testo copiato negli appunti' : 'Copia non riuscita'); }
+    return [
+      { label: '✈️ Telegram', cls: 'primary', fn: function () {
+        apriLink('https://t.me/share/url?url=%20&text=' + encodeURIComponent(getTesto()), true);
+      } },
+      { label: '💬 WhatsApp', fn: function () {
+        apriLink('https://wa.me/?text=' + encodeURIComponent(getTesto()), false);
+      } },
+      { label: '📋 Copia testo', fn: function () {
+        U.copia(getTesto()).then(function () { esito(true); }, function () { esito(false); });
+      } },
+      { label: '📤 Altro…', fn: function () {
+        var t = getTesto();
+        if (navigator.share) navigator.share({ text: t }).catch(function () {});
+        else U.copia(t).then(function () { esito(true); }, function () { esito(false); });
+      } }
+    ];
+  };
+
+  /* Condivisione di un testo già pronto (es. riepilogo ore) */
   UI.modaleCondividi = function (titolo, testo) {
     UI.modale({
       titolo: titolo,
       corpo: '<textarea class="share-box" id="share-txt">' + e(testo) + '</textarea>',
       chiudiLabel: 'Chiudi',
-      extra: [
-        { label: '📤 Condividi', cls: 'primary', fn: function () {
-          var t = document.getElementById('share-txt').value;
-          if (navigator.share) { navigator.share({ text: t }).catch(function () {}); }
-          else { U.copia(t).then(function () { UI.toast('Copiato negli appunti'); }, function () { UI.toast('Copia non riuscita'); }); }
-        } },
-        { label: '📋 Copia', fn: function () {
-          U.copia(document.getElementById('share-txt').value).then(function () { UI.toast('Copiato negli appunti'); }, function () { UI.toast('Copia non riuscita'); });
-        } },
-        { label: '✈️ Telegram', fn: function () {
-          var t = document.getElementById('share-txt').value;
-          var link = 'https://t.me/share/url?url=%20&text=' + encodeURIComponent(t);
-          var tg = window.Telegram && Telegram.WebApp;
-          if (tg && tg.openTelegramLink && tg.initData) tg.openTelegramLink(link); else window.open(link, '_blank');
-        } }
-      ]
+      extra: UI.extraShare(function () { return document.getElementById('share-txt').value; })
     });
+  };
+
+  /* Pannello "Condividi & Riepiloghi" dell'agenda.
+     genera(periodo, dal, al, categoria) -> testo (fornita da app.js) */
+  UI.modaleShare = function (genera) {
+    var periodi = [['oggi', 'Oggi'], ['domani', 'Domani'], ['settimana', 'Questa settimana'],
+      ['prossima', 'Prossima settimana'], ['intervallo', 'Intervallo date']];
+    var corpo = '<div class="grid2"><div class="field"><label>Periodo</label><select id="sh-periodo">' +
+      periodi.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Categoria</label><select id="sh-cat"><option value="tutti">Tutte</option>' +
+      A.CATEGORIE.map(function (c) { return '<option value="' + c.id + '">' + c.icona + ' ' + e(c.nome) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="grid2" id="sh-range" hidden><div class="field"><label>Dal</label><input type="date" id="sh-dal" value="' + U.oggi() + '"></div>' +
+      '<div class="field"><label>Al</label><input type="date" id="sh-al" value="' + U.addDays(U.oggi(), 6) + '"></div></div>' +
+      '<div class="field"><label>Anteprima messaggio (modificabile)</label><textarea class="share-box" id="share-txt"></textarea></div>';
+    UI.modale({
+      titolo: 'Condividi & Riepiloghi', corpo: corpo, chiudiLabel: 'Chiudi',
+      extra: UI.extraShare(function () { return document.getElementById('share-txt').value; })
+    });
+    function val(id) { return document.getElementById(id).value; }
+    function aggiorna() {
+      var p = val('sh-periodo');
+      document.getElementById('sh-range').hidden = p !== 'intervallo';
+      document.getElementById('share-txt').value = genera(p, val('sh-dal'), val('sh-al'), val('sh-cat'));
+    }
+    ['sh-periodo', 'sh-cat', 'sh-dal', 'sh-al'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', aggiorna);
+    });
+    aggiorna();
   };
 
   /* Durata live nel form agenda / ore */
@@ -206,51 +251,7 @@
     return Object.keys(set).sort();
   }
 
-  /* ---------- Vista AGENDA ---------- */
-  UI.vAgenda = function () {
-    var v = A.view, oggi = U.oggi();
-    var lista = S.lista('agenda').filter(function (x) {
-      if (v.agendaCat !== 'tutti' && x.cat !== v.agendaCat) return false;
-      if (v.agendaFiltro === 'future') return x.data >= oggi;
-      if (v.agendaFiltro === 'past') return x.data < oggi;
-      return true;
-    });
-    lista.sort(function (a, b) {
-      var ka = a.data + (a.oraInizio || ''), kb = b.data + (b.oraInizio || '');
-      return v.agendaFiltro === 'past' ? (ka < kb ? 1 : -1) : (ka > kb ? 1 : -1);
-    });
-
-    var h = '<div class="card plain"><div class="field" style="margin-bottom:8px"><label>Giorno di riferimento per la condivisione</label>' +
-      '<input type="date" id="agenda-ref" value="' + v.agendaRef + '"></div>' +
-      '<div class="btn-row" style="margin:0">' +
-      '<button class="btn primary" data-action="share-giorno">📤 Condividi giorno</button>' +
-      '<button class="btn primary" data-action="share-settimana">📤 Condividi settimana</button></div></div>';
-
-    h += '<div class="segment">' +
-      ['future:Da oggi', 'past:Passati', 'all:Tutti'].map(function (s) {
-        var p = s.split(':');
-        return '<button data-action="agenda-filtro" data-val="' + p[0] + '" class="' + (v.agendaFiltro === p[0] ? 'active' : '') + '">' + p[1] + '</button>';
-      }).join('') + '</div>';
-    h += UI.chipsCategorie('agenda-cat', v.agendaCat, false);
-
-    if (!lista.length) return h + '<div class="empty">Nessun impegno in questa vista.<br>Tocca <b>+</b> per aggiungerne uno.</div>';
-
-    var ultimo = '';
-    lista.forEach(function (x) {
-      if (x.data !== ultimo) {
-        ultimo = x.data;
-        h += '<div class="day-head">' + e(U.fmtData(x.data)) + (x.data === oggi ? '<span class="oggi-tag">Oggi</span>' : '') + '</div>';
-      }
-      var c = A.catById(x.cat), m = U.minuti(x.oraInizio, x.oraFine);
-      var orario = x.oraInizio ? x.oraInizio + (x.oraFine ? '–' + x.oraFine : '') : 'Tutto il giorno';
-      h += '<div class="card" style="--c:' + c.colore + '"><div class="card-top"><div><div class="card-title">' + e(x.titolo) + '</div>' +
-        (x.luogo ? '<div class="card-sub">📍 ' + e(x.luogo) + '</div>' : '') +
-        (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') + '</div>' +
-        '<div class="card-time">' + orario + (m != null ? '<br><span class="card-sub">' + U.fmtDurata(m) + '</span>' : '') + '</div></div>' +
-        '<div class="meta-row">' + UI.badge(x.cat) + '</div>' + UI.azioniCard('agenda', x.id) + '</div>';
-    });
-    return h;
-  };
+  /* La vista AGENDA (Elenco / Settimana / Mese) è in js/agenda.js */
 
   /* ---------- Vista TO-DO ---------- */
   UI.statoScadenza = function (x) {
@@ -429,7 +430,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 01</b>: struttura base – Agenda, Cose da fare, Contabilità &amp; Spese, Ore Massignan, Sync GitHub, backup JSON.</li></ul></div>' +
+      '<ul><li><b>Rev. 02</b>: nuova Agenda con viste Elenco / Settimana / Mese, pannello "Condividi &amp; Riepiloghi" (icona in alto), card più compatte.</li>' +
+      '<li><b>Rev. 01</b>: struttura base – Agenda, Cose da fare, Contabilità &amp; Spese, Ore Massignan, Sync GitHub, backup JSON.</li></ul></div>' +
       '<div class="footer-credit">' + e(A.Cfg.CREDITI) + '</div>';
     return h;
   };

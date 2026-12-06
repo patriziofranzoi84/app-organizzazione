@@ -1,13 +1,13 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 01 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 02 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 01',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 01",
+    VERSIONE: 'Rev. 02',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 02",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
