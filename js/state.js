@@ -1,0 +1,259 @@
+/* state.js - Modello dati, utilità, CRUD, backup locale
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 01 */
+(function () {
+  'use strict';
+  window.App = window.App || {};
+
+  /* ---------- Costanti ---------- */
+  App.Cfg = {
+    VERSIONE: 'Rev. 01',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 01",
+    LS_DB: 'orgapp_db_v1',
+    LS_DIRTY: 'orgapp_dirty_v1'
+  };
+
+  App.CATEGORIE = [
+    { id: 'miei',         nome: 'Miei',                 colore: '#0284c7', icona: '👤' },
+    { id: 'massignan',    nome: 'Ing. Massignan',       colore: '#16a34a', icona: '🏢' },
+    { id: 'multites',     nome: 'Multites',             colore: '#ea580c', icona: '🏭' },
+    { id: 'ripetizioni',  nome: 'Ripetizioni',          colore: '#64748b', icona: '📚' },
+    { id: 'sopralluoghi', nome: 'Sopralluoghi',         colore: '#eab308', icona: '📍' },
+    { id: 'sicurezza',    nome: 'Sicurezza',            colore: '#dc2626', icona: '🦺' },
+    { id: 'svago',        nome: 'Svago / Media',        colore: '#9333ea', icona: '🎬' },
+    { id: 'famiglia',     nome: 'Famiglia / Personale', colore: '#0d9488', icona: '🏠' }
+  ];
+  /* Filtri rapidi della scheda "Cose da fare" */
+  App.FILTRI_TODO = ['tutti', 'miei', 'massignan', 'multites', 'ripetizioni', 'sicurezza', 'svago'];
+
+  App.TODO_TIPI = [
+    { id: 'generico',  nome: 'Lavoro generico',              icona: '🛠️' },
+    { id: 'excel',     nome: 'Fogli Excel da aggiornare',    icona: '📊' },
+    { id: 'mail',      nome: 'Mail da inviare',              icona: '✉️' },
+    { id: 'foto',      nome: 'Foto da caricare/archiviare',  icona: '📷' },
+    { id: 'backup',    nome: 'Backup da fare',               icona: '💾' },
+    { id: 'corso',     nome: 'Corso/Video da guardare',      icona: '🎓' },
+    { id: 'film',      nome: 'Film da guardare',             icona: '🎞️' },
+    { id: 'musica',    nome: 'Musica da ascoltare/scaricare', icona: '🎵' }
+  ];
+
+  App.URGENZE = [
+    { id: 'alta',  nome: 'Alta',  colore: '#dc2626', peso: 0 },
+    { id: 'media', nome: 'Media', colore: '#eab308', peso: 1 },
+    { id: 'bassa', nome: 'Bassa', colore: '#16a34a', peso: 2 }
+  ];
+
+  App.CONTI_STATI = [
+    { id: 'preventivo', nome: 'Preventivo da fare',                    colore: '#64748b', icona: '📝' },
+    { id: 'fattura',    nome: 'Fattura da emettere',                   colore: '#0284c7', icona: '🧾' },
+    { id: 'pagamento',  nome: 'Pagamento da registrare',               colore: '#ea580c', icona: '💳' },
+    { id: 'scadenza',   nome: 'Scadenza fiscale / Inarcassa / Bolletta', colore: '#dc2626', icona: '⚠️' },
+    { id: 'completato', nome: 'Completato / Incassato',                colore: '#16a34a', icona: '✔️' }
+  ];
+
+  App.METODI = ['Contanti', 'Carta', 'Bancomat', 'Bonifico', 'Satispay', 'Altro'];
+
+  App.catById = function (id) {
+    return App.CATEGORIE.find(function (c) { return c.id === id; }) || App.CATEGORIE[0];
+  };
+  App.byId = function (lista, id) {
+    return lista.find(function (x) { return x.id === id; }) || lista[0];
+  };
+
+  /* ---------- Utilità ---------- */
+  var U = App.Util = {
+    uid: function () {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    },
+    pad: function (n) { return String(n).padStart(2, '0'); },
+    isoDa: function (d) {
+      return d.getFullYear() + '-' + U.pad(d.getMonth() + 1) + '-' + U.pad(d.getDate());
+    },
+    dataDa: function (iso) {
+      var p = String(iso).split('-');
+      return new Date(+p[0], +p[1] - 1, +p[2]);
+    },
+    oggi: function () { return U.isoDa(new Date()); },
+    meseCorrente: function () { return U.oggi().slice(0, 7); },
+    addDays: function (iso, n) {
+      var d = U.dataDa(iso);
+      d.setDate(d.getDate() + n);
+      return U.isoDa(d);
+    },
+    /* Lunedì e domenica della settimana che contiene "iso" */
+    settimana: function (iso) {
+      var d = U.dataDa(iso);
+      var dow = (d.getDay() + 6) % 7; /* lun=0 ... dom=6 */
+      var lun = U.addDays(iso, -dow);
+      return { dal: lun, al: U.addDays(lun, 6) };
+    },
+    fmtData: function (iso, lungo) {
+      if (!iso) return '';
+      return U.dataDa(iso).toLocaleDateString('it-IT', lungo
+        ? { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }
+        : { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+    },
+    fmtDataBreve: function (iso) {
+      if (!iso) return '';
+      var p = iso.split('-');
+      return p[2] + '/' + p[1] + '/' + p[0];
+    },
+    fmtMese: function (ym) {
+      var p = ym.split('-');
+      return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+    },
+    /* Minuti tra due orari HH:MM (se fine < inizio si considera oltre la mezzanotte) */
+    minuti: function (a, b) {
+      if (!a || !b) return null;
+      var pa = a.split(':'), pb = b.split(':');
+      var diff = (+pb[0] * 60 + +pb[1]) - (+pa[0] * 60 + +pa[1]);
+      if (diff < 0) diff += 1440;
+      return diff;
+    },
+    fmtDurata: function (min) {
+      if (min == null) return '';
+      var h = Math.floor(min / 60), m = min % 60;
+      if (h === 0) return m + ' min';
+      return m === 0 ? h + ' h' : h + ' h ' + m + ' min';
+    },
+    fmtOre: function (min) {
+      return ((min || 0) / 60).toFixed(2).replace('.', ',') + ' h';
+    },
+    fmtEuro: function (v) {
+      return (Number(v) || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+    },
+    fmtCentesimi: function (cents) {
+      return ((cents || 0) / 100).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
+    /* "1.234,56" -> 1234.56 */
+    parseImporto: function (s) {
+      if (typeof s === 'number') return s;
+      var t = String(s || '').replace(/[^\d,.\-]/g, '');
+      if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
+      var n = parseFloat(t);
+      return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+    },
+    esc: function (s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    },
+    copia: function (testo) {
+      return new Promise(function (ok, ko) {
+        function fallback() {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = testo; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            var r = document.execCommand('copy');
+            document.body.removeChild(ta);
+            r ? ok() : ko();
+          } catch (e) { ko(e); }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(testo).then(ok, fallback);
+        } else { fallback(); }
+      });
+    },
+    scarica: function (nome, testo, mime) {
+      var blob = new Blob([testo], { type: mime || 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = nome;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+    },
+    /* CSV con ; (Excel italiano) e BOM UTF-8 */
+    csv: function (righe) {
+      return '\ufeff' + righe.map(function (r) {
+        return r.map(function (c) {
+          var s = String(c == null ? '' : c);
+          return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }).join(';');
+      }).join('\r\n');
+    }
+  };
+
+  /* ---------- Stato / Database ---------- */
+  var COLL = ['agenda', 'todo', 'contabilita', 'spese', 'ore'];
+
+  var S = App.State = {
+    db: null,
+    _subs: [],
+
+    vuoto: function () {
+      return {
+        meta: { app: 'Organizzazione & Studio', versione: App.Cfg.VERSIONE, autore: 'Ing. Patrizio Franzoi', aggiornato: null },
+        agenda: [], todo: [], contabilita: [], spese: [], ore: []
+      };
+    },
+    normalizza: function (d) {
+      var v = S.vuoto();
+      if (!d || typeof d !== 'object') return v;
+      COLL.forEach(function (k) { v[k] = Array.isArray(d[k]) ? d[k] : []; });
+      v.meta = Object.assign(v.meta, d.meta || {});
+      return v;
+    },
+    init: function () {
+      try {
+        var raw = localStorage.getItem(App.Cfg.LS_DB);
+        S.db = S.normalizza(raw ? JSON.parse(raw) : null);
+      } catch (e) { S.db = S.vuoto(); }
+    },
+    persisti: function () {
+      try { localStorage.setItem(App.Cfg.LS_DB, JSON.stringify(S.db)); } catch (e) { /* quota */ }
+    },
+    isDirty: function () { return localStorage.getItem(App.Cfg.LS_DIRTY) === '1'; },
+    setDirty: function (v) {
+      try { localStorage.setItem(App.Cfg.LS_DIRTY, v ? '1' : '0'); } catch (e) { /* noop */ }
+    },
+    /* fn(tipo) con tipo = 'change' (modifica locale) | 'replace' (db sostituito) */
+    subscribe: function (fn) { S._subs.push(fn); },
+    _notify: function (tipo) { S._subs.forEach(function (f) { f(tipo); }); },
+
+    lista: function (coll) { return S.db[coll]; },
+    get: function (coll, id) {
+      return S.db[coll].find(function (x) { return x.id === id; }) || null;
+    },
+    add: function (coll, obj) {
+      obj.id = U.uid();
+      obj.creato = new Date().toISOString();
+      S.db[coll].push(obj);
+      S._cambiato();
+      return obj;
+    },
+    update: function (coll, id, patch) {
+      var o = S.get(coll, id);
+      if (!o) return null;
+      Object.assign(o, patch);
+      S._cambiato();
+      return o;
+    },
+    remove: function (coll, id) {
+      S.db[coll] = S.db[coll].filter(function (x) { return x.id !== id; });
+      S._cambiato();
+    },
+    _cambiato: function () {
+      S.db.meta.aggiornato = new Date().toISOString();
+      S.persisti();
+      S.setDirty(true);
+      S._notify('change');
+    },
+    /* Sostituisce l'intero db (download GitHub / ripristino backup) */
+    sostituisci: function (db, pulito) {
+      S.db = S.normalizza(db);
+      S.persisti();
+      S.setDirty(!pulito);
+      S._notify('replace');
+    },
+
+    /* ---- Backup locale ---- */
+    esportaJSON: function () { return JSON.stringify(S.db, null, 2); },
+    importaJSON: function (testo) {
+      var d = JSON.parse(testo);
+      if (!d || typeof d !== 'object' || !COLL.some(function (k) { return Array.isArray(d[k]); })) {
+        throw new Error('File non valido: struttura dati non riconosciuta.');
+      }
+      S.sostituisci(d, false);
+    }
+  };
+})();

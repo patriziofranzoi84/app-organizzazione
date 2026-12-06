@@ -1,0 +1,461 @@
+/* ui.js - Rendering delle viste, form, modali, filtri
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 01 */
+(function () {
+  'use strict';
+  window.App = window.App || {};
+  var A = App, U = A.Util, S = A.State, e = U.esc;
+
+  var UI = A.UI = {};
+
+  var TITOLI = {
+    agenda: 'Agenda / Cronoprogramma',
+    todo: 'Cose da fare',
+    conti: 'Contabilità & Spese',
+    ore: 'Ore Ing. Massignan',
+    impostazioni: 'Impostazioni & Sync'
+  };
+
+  /* ---------- Elementi base ---------- */
+  UI.badge = function (catId) {
+    var c = A.catById(catId);
+    return '<span class="badge' + (c.id === 'sopralluoghi' ? ' amber' : '') + '" style="--c:' + c.colore + '">' + c.icona + ' ' + e(c.nome) + '</span>';
+  };
+
+  UI.chip = function (azione, attrs, testo, attivo, colore, amber) {
+    return '<button class="chip' + (attivo ? ' active' : '') + (amber ? ' amber' : '') + '" data-action="' + azione + '" ' + attrs +
+      (colore ? ' style="--c:' + colore + '"' : '') + '>' + testo + '</button>';
+  };
+
+  UI.chipsCategorie = function (azione, corrente, soloFiltri) {
+    var h = '<div class="chips">' + UI.chip(azione, 'data-val="tutti"', 'Tutti', corrente === 'tutti');
+    var ids = soloFiltri ? A.FILTRI_TODO.filter(function (i) { return i !== 'tutti'; }) : A.CATEGORIE.map(function (c) { return c.id; });
+    ids.forEach(function (id) {
+      var c = A.catById(id);
+      h += UI.chip(azione, 'data-val="' + c.id + '"', c.icona + ' ' + e(c.nome), corrente === c.id, c.colore, c.id === 'sopralluoghi');
+    });
+    return h + '</div>';
+  };
+
+  UI.azioniCard = function (coll, id, extra) {
+    return '<div class="card-actions">' + (extra || '') +
+      '<button class="btn small" data-action="edit" data-coll="' + coll + '" data-id="' + id + '">✏️ Modifica</button>' +
+      '<button class="btn small" data-action="dup" data-coll="' + coll + '" data-id="' + id + '">⧉ Duplica</button>' +
+      '<button class="btn small danger" data-action="del" data-coll="' + coll + '" data-id="' + id + '">🗑 Elimina</button></div>';
+  };
+
+  UI.toast = function (msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(UI._tt);
+    UI._tt = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  };
+
+  /* ---------- Modale (bottom sheet) ---------- */
+  UI.chiudiModale = function () {
+    document.getElementById('modal-root').innerHTML = '';
+  };
+
+  /* opz: {titolo, corpo, salvaLabel, onSalva(root)->false per non chiudere, onElimina, extra:[{label,fn,cls}]} */
+  UI.modale = function (opz) {
+    var root = document.getElementById('modal-root');
+    var h = '<div class="overlay" id="ovl"><div class="sheet"><h2>' + e(opz.titolo || '') + '</h2>' +
+      '<div id="modal-body">' + (opz.corpo || '') + '</div><div class="btn-row" id="modal-btns">';
+    if (opz.onSalva) h += '<button class="btn primary" id="m-salva">' + e(opz.salvaLabel || 'Salva') + '</button>';
+    (opz.extra || []).forEach(function (x, i) {
+      h += '<button class="btn ' + (x.cls || '') + '" data-extra="' + i + '">' + x.label + '</button>';
+    });
+    if (opz.onElimina) h += '<button class="btn danger" id="m-elimina">🗑 Elimina</button>';
+    h += '<button class="btn" id="m-chiudi">' + (opz.chiudiLabel || 'Annulla') + '</button></div></div></div>';
+    root.innerHTML = h;
+
+    var body = document.getElementById('modal-body');
+    document.getElementById('m-chiudi').onclick = UI.chiudiModale;
+    document.getElementById('ovl').addEventListener('mousedown', function (ev) {
+      if (ev.target.id === 'ovl') UI.chiudiModale();
+    });
+    var form = body.querySelector('form');
+    if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); salva(); });
+    function salva() {
+      if (!opz.onSalva) return;
+      if (opz.onSalva(body) !== false) UI.chiudiModale();
+    }
+    if (opz.onSalva) document.getElementById('m-salva').onclick = salva;
+    if (opz.onElimina) document.getElementById('m-elimina').onclick = function () { UI.chiudiModale(); opz.onElimina(); };
+    (opz.extra || []).forEach(function (x, i) {
+      root.querySelector('[data-extra="' + i + '"]').onclick = function () { x.fn(body); };
+    });
+    /* eventuale calcolo durata live */
+    UI.aggiornaDurata(body);
+  };
+
+  UI.conferma = function (messaggio, onSi, labelSi) {
+    UI.modale({
+      titolo: 'Conferma', corpo: '<p>' + e(messaggio) + '</p>', salvaLabel: labelSi || 'Conferma',
+      onSalva: function () { setTimeout(onSi, 0); return true; }
+    });
+  };
+
+  UI.modaleCondividi = function (titolo, testo) {
+    UI.modale({
+      titolo: titolo,
+      corpo: '<textarea class="share-box" id="share-txt">' + e(testo) + '</textarea>',
+      chiudiLabel: 'Chiudi',
+      extra: [
+        { label: '📤 Condividi', cls: 'primary', fn: function () {
+          var t = document.getElementById('share-txt').value;
+          if (navigator.share) { navigator.share({ text: t }).catch(function () {}); }
+          else { U.copia(t).then(function () { UI.toast('Copiato negli appunti'); }, function () { UI.toast('Copia non riuscita'); }); }
+        } },
+        { label: '📋 Copia', fn: function () {
+          U.copia(document.getElementById('share-txt').value).then(function () { UI.toast('Copiato negli appunti'); }, function () { UI.toast('Copia non riuscita'); });
+        } },
+        { label: '✈️ Telegram', fn: function () {
+          var t = document.getElementById('share-txt').value;
+          var link = 'https://t.me/share/url?url=%20&text=' + encodeURIComponent(t);
+          var tg = window.Telegram && Telegram.WebApp;
+          if (tg && tg.openTelegramLink && tg.initData) tg.openTelegramLink(link); else window.open(link, '_blank');
+        } }
+      ]
+    });
+  };
+
+  /* Durata live nel form agenda / ore */
+  UI.aggiornaDurata = function (scope) {
+    var box = scope.querySelector('#calc-durata');
+    if (!box) return;
+    var a = scope.querySelector('[name=oraInizio]'), b = scope.querySelector('[name=oraFine]');
+    var m = U.minuti(a.value, b.value);
+    box.innerHTML = m == null ? 'Durata: —' : 'Durata: <span class="ok-txt">' + U.fmtDurata(m) + '</span> (' + U.fmtOre(m) + ')';
+  };
+
+  /* ---------- Campi form ---------- */
+  function optCat(sel) {
+    return A.CATEGORIE.map(function (c) {
+      return '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + c.icona + ' ' + e(c.nome) + '</option>';
+    }).join('');
+  }
+  function optLista(lista, sel, campoNome) {
+    return lista.map(function (x) {
+      return '<option value="' + x.id + '"' + (x.id === sel ? ' selected' : '') + '>' + (x.icona ? x.icona + ' ' : '') + e(x[campoNome || 'nome']) + '</option>';
+    }).join('');
+  }
+  function fld(label, html) { return '<div class="field"><label>' + label + '</label>' + html + '</div>'; }
+  function inp(name, tipo, val, extra) {
+    return '<input name="' + name + '" type="' + tipo + '" value="' + e(val == null ? '' : val) + '" ' + (extra || '') + '>';
+  }
+
+  UI.campiSpesa = function (it) {
+    it = it || {};
+    var cents = Math.round((it.importo || 0) * 100);
+    return fld('Data', inp('data', 'date', it.data || U.oggi(), 'required')) +
+      fld('Importo (digita le cifre, i centesimi si compilano da soli)',
+        '<input class="pos-input" name="importo" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00" value="' + (cents ? U.fmtCentesimi(cents) : '') + '"> ') +
+      fld('Causale / Descrizione', inp('causale', 'text', it.causale, 'required')) +
+      '<div class="grid2">' +
+      fld('Categoria', '<select name="cat">' + optCat(it.cat || 'miei') + '</select>') +
+      fld('Metodo pagamento', '<select name="metodo">' + A.METODI.map(function (m) {
+        return '<option' + (m === (it.metodo || 'Carta') ? ' selected' : '') + '>' + m + '</option>';
+      }).join('') + '</select>') + '</div>' +
+      fld('Cliente / Commessa (facoltativo)', inp('commessa', 'text', it.commessa));
+  };
+
+  UI.form = function (coll, it) {
+    it = it || {};
+    var h = '<form autocomplete="off">';
+    if (coll === 'agenda') {
+      h += fld('Titolo', inp('titolo', 'text', it.titolo, 'required')) +
+        fld('Categoria', '<select name="cat">' + optCat(it.cat || 'miei') + '</select>') +
+        fld('Data', inp('data', 'date', it.data || U.oggi(), 'required')) +
+        '<div class="grid2">' + fld('Ora inizio', inp('oraInizio', 'time', it.oraInizio, 'oninput="App.UI.aggiornaDurata(this.form)"')) +
+        fld('Ora fine', inp('oraFine', 'time', it.oraFine, 'oninput="App.UI.aggiornaDurata(this.form)"')) + '</div>' +
+        '<div class="calc-box" id="calc-durata">Durata: —</div>' +
+        fld('Luogo', inp('luogo', 'text', it.luogo)) +
+        fld('Note', '<textarea name="note">' + e(it.note || '') + '</textarea>');
+    } else if (coll === 'todo') {
+      h += fld('Attività', inp('titolo', 'text', it.titolo, 'required')) +
+        fld('Categoria', '<select name="cat">' + optCat(it.cat || 'miei') + '</select>') +
+        fld('Tipologia', '<select name="tipo">' + optLista(A.TODO_TIPI, it.tipo || 'generico') + '</select>') +
+        '<div class="grid2">' +
+        fld('Urgenza', '<select name="urgenza">' + optLista(A.URGENZE, it.urgenza || 'media') + '</select>') +
+        fld('Scadenza (facoltativa)', inp('scadenza', 'date', it.scadenza)) + '</div>' +
+        fld('Note', '<textarea name="note">' + e(it.note || '') + '</textarea>');
+    } else if (coll === 'contabilita') {
+      h += fld('Cliente / Commessa', inp('cliente', 'text', it.cliente, 'required')) +
+        fld('Descrizione', inp('descrizione', 'text', it.descrizione)) +
+        fld('Stato', '<select name="stato">' + optLista(A.CONTI_STATI, it.stato || 'preventivo') + '</select>') +
+        '<div class="grid2">' + fld('Importo (€)', inp('importo', 'text', it.importo != null ? String(it.importo).replace('.', ',') : '', 'inputmode="decimal" placeholder="0,00"')) +
+        fld('Data scadenza', inp('scadenza', 'date', it.scadenza)) + '</div>' +
+        fld('Categoria', '<select name="cat">' + optCat(it.cat || 'miei') + '</select>');
+    } else if (coll === 'spese') {
+      h += UI.campiSpesa(it);
+    } else if (coll === 'ore') {
+      h += fld('Data', inp('data', 'date', it.data || U.oggi(), 'required')) +
+        '<div class="grid2">' + fld('Ora inizio', inp('oraInizio', 'time', it.oraInizio, 'required oninput="App.UI.aggiornaDurata(this.form)"')) +
+        fld('Ora fine', inp('oraFine', 'time', it.oraFine, 'required oninput="App.UI.aggiornaDurata(this.form)"')) + '</div>' +
+        '<div class="calc-box" id="calc-durata">Durata: —</div>' +
+        fld('Commessa / Lavoro', inp('commessa', 'text', it.commessa, 'list="dl-commesse"')) +
+        '<datalist id="dl-commesse">' + commesseNote().map(function (c) { return '<option value="' + e(c) + '">'; }).join('') + '</datalist>' +
+        fld('Descrizione attività svolta', '<textarea name="descrizione">' + e(it.descrizione || '') + '</textarea>');
+    }
+    return h + '<button type="submit" hidden></button></form>';
+  };
+
+  function commesseNote() {
+    var set = {};
+    S.lista('ore').forEach(function (o) { if (o.commessa) set[o.commessa] = 1; });
+    return Object.keys(set).sort();
+  }
+
+  /* ---------- Vista AGENDA ---------- */
+  UI.vAgenda = function () {
+    var v = A.view, oggi = U.oggi();
+    var lista = S.lista('agenda').filter(function (x) {
+      if (v.agendaCat !== 'tutti' && x.cat !== v.agendaCat) return false;
+      if (v.agendaFiltro === 'future') return x.data >= oggi;
+      if (v.agendaFiltro === 'past') return x.data < oggi;
+      return true;
+    });
+    lista.sort(function (a, b) {
+      var ka = a.data + (a.oraInizio || ''), kb = b.data + (b.oraInizio || '');
+      return v.agendaFiltro === 'past' ? (ka < kb ? 1 : -1) : (ka > kb ? 1 : -1);
+    });
+
+    var h = '<div class="card plain"><div class="field" style="margin-bottom:8px"><label>Giorno di riferimento per la condivisione</label>' +
+      '<input type="date" id="agenda-ref" value="' + v.agendaRef + '"></div>' +
+      '<div class="btn-row" style="margin:0">' +
+      '<button class="btn primary" data-action="share-giorno">📤 Condividi giorno</button>' +
+      '<button class="btn primary" data-action="share-settimana">📤 Condividi settimana</button></div></div>';
+
+    h += '<div class="segment">' +
+      ['future:Da oggi', 'past:Passati', 'all:Tutti'].map(function (s) {
+        var p = s.split(':');
+        return '<button data-action="agenda-filtro" data-val="' + p[0] + '" class="' + (v.agendaFiltro === p[0] ? 'active' : '') + '">' + p[1] + '</button>';
+      }).join('') + '</div>';
+    h += UI.chipsCategorie('agenda-cat', v.agendaCat, false);
+
+    if (!lista.length) return h + '<div class="empty">Nessun impegno in questa vista.<br>Tocca <b>+</b> per aggiungerne uno.</div>';
+
+    var ultimo = '';
+    lista.forEach(function (x) {
+      if (x.data !== ultimo) {
+        ultimo = x.data;
+        h += '<div class="day-head">' + e(U.fmtData(x.data)) + (x.data === oggi ? '<span class="oggi-tag">Oggi</span>' : '') + '</div>';
+      }
+      var c = A.catById(x.cat), m = U.minuti(x.oraInizio, x.oraFine);
+      var orario = x.oraInizio ? x.oraInizio + (x.oraFine ? '–' + x.oraFine : '') : 'Tutto il giorno';
+      h += '<div class="card" style="--c:' + c.colore + '"><div class="card-top"><div><div class="card-title">' + e(x.titolo) + '</div>' +
+        (x.luogo ? '<div class="card-sub">📍 ' + e(x.luogo) + '</div>' : '') +
+        (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') + '</div>' +
+        '<div class="card-time">' + orario + (m != null ? '<br><span class="card-sub">' + U.fmtDurata(m) + '</span>' : '') + '</div></div>' +
+        '<div class="meta-row">' + UI.badge(x.cat) + '</div>' + UI.azioniCard('agenda', x.id) + '</div>';
+    });
+    return h;
+  };
+
+  /* ---------- Vista TO-DO ---------- */
+  UI.statoScadenza = function (x) {
+    if (x.fatto || !x.scadenza) return '';
+    var o = U.oggi();
+    return x.scadenza < o ? 'scaduto' : (x.scadenza === o ? 'oggi' : '');
+  };
+
+  UI.vTodo = function () {
+    var v = A.view;
+    var tutte = S.lista('todo').filter(function (x) { return v.todoCat === 'tutti' || x.cat === v.todoCat; });
+    var aperte = tutte.filter(function (x) { return !x.fatto; });
+    var fatte = tutte.filter(function (x) { return x.fatto; });
+    aperte.sort(function (a, b) {
+      var sa = a.scadenza || '9999-99-99', sb = b.scadenza || '9999-99-99';
+      if (sa !== sb) return sa < sb ? -1 : 1;
+      return A.byId(A.URGENZE, a.urgenza).peso - A.byId(A.URGENZE, b.urgenza).peso;
+    });
+
+    var h = UI.chipsCategorie('todo-cat', v.todoCat, true);
+    h += '<div class="note">' + aperte.length + ' da fare' + (fatte.length ? ' · ' + fatte.length + ' completate' : '') + '</div>';
+
+    function card(x) {
+      var c = A.catById(x.cat), t = A.byId(A.TODO_TIPI, x.tipo), u = A.byId(A.URGENZE, x.urgenza);
+      var st = UI.statoScadenza(x);
+      var scad = x.scadenza ? '<span class="' + (st === 'scaduto' ? 'err-txt' : st === 'oggi' ? 'warn-txt' : '') + '">⏰ ' +
+        U.fmtDataBreve(x.scadenza) + (st === 'scaduto' ? ' – SCADUTO' : st === 'oggi' ? ' – OGGI' : '') + '</span>' : '';
+      return '<div class="card ' + (x.fatto ? 'done ' : '') + st + '" style="--c:' + c.colore + '"><div class="card-top">' +
+        '<div style="flex:1"><div class="card-title">' + (x.fatto ? '<s>' + e(x.titolo) + '</s>' : e(x.titolo)) + '</div>' +
+        '<div class="card-sub">' + t.icona + ' ' + e(t.nome) + '</div>' +
+        (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') + '</div>' +
+        '<button class="btn small ' + (x.fatto ? '' : 'primary') + '" data-action="todo-toggle" data-id="' + x.id + '">' + (x.fatto ? '↩︎ Riapri' : '✔ Fatto') + '</button></div>' +
+        '<div class="meta-row">' + UI.badge(x.cat) + '<span class="tag"><span class="dot" style="--c:' + u.colore + '"></span> ' + u.nome + '</span>' + scad + '</div>' +
+        UI.azioniCard('todo', x.id) + '</div>';
+    }
+
+    if (!aperte.length) h += '<div class="empty">Niente da fare qui 🎉<br>Tocca <b>+</b> per aggiungere un\'attività.</div>';
+    aperte.forEach(function (x) { h += card(x); });
+    if (fatte.length) {
+      h += '<div class="btn-row"><button class="btn small" data-action="todo-mostra-fatti">' + (v.todoFatti ? 'Nascondi' : 'Mostra') + ' completate (' + fatte.length + ')</button></div>';
+      if (v.todoFatti) fatte.forEach(function (x) { h += card(x); });
+    }
+    return h;
+  };
+
+  /* ---------- Vista CONTABILITA' & SPESE ---------- */
+  UI.vConti = function () {
+    var v = A.view;
+    var h = '<div class="segment">' +
+      '<button data-action="conti-sub" data-val="conti" class="' + (v.contSub === 'conti' ? 'active' : '') + '">Libera professione</button>' +
+      '<button data-action="conti-sub" data-val="spese" class="' + (v.contSub === 'spese' ? 'active' : '') + '">Spese fatte</button></div>';
+    return h + (v.contSub === 'conti' ? UI.vContabilita() : UI.vSpese());
+  };
+
+  UI.vContabilita = function () {
+    var v = A.view, oggi = U.oggi();
+    var tutte = S.lista('contabilita');
+    var aperti = 0, chiusi = 0, scaduti = 0;
+    tutte.forEach(function (x) {
+      if (x.stato === 'completato') chiusi += x.importo || 0;
+      else { aperti += x.importo || 0; if (x.scadenza && x.scadenza < oggi) scaduti += x.importo || 0; }
+    });
+    var h = '<div class="summary"><div class="stat"><div class="lbl">Da gestire / incassare</div><div class="val">' + U.fmtEuro(aperti) + '</div></div>' +
+      '<div class="stat"><div class="lbl">Completato / incassato</div><div class="val ok-txt">' + U.fmtEuro(chiusi) + '</div></div>' +
+      (scaduti ? '<div class="stat wide"><div class="lbl">Di cui scaduto</div><div class="val err-txt">' + U.fmtEuro(scaduti) + '</div></div>' : '') + '</div>';
+
+    h += '<div class="chips">' + UI.chip('conti-stato', 'data-val="tutti"', 'Tutti', v.contStato === 'tutti') +
+      A.CONTI_STATI.map(function (s) {
+        return UI.chip('conti-stato', 'data-val="' + s.id + '"', s.icona + ' ' + e(s.nome.split(' / ')[0]), v.contStato === s.id, s.colore);
+      }).join('') + '</div>';
+
+    var lista = tutte.filter(function (x) { return v.contStato === 'tutti' || x.stato === v.contStato; });
+    lista.sort(function (a, b) {
+      var ca = a.stato === 'completato' ? 1 : 0, cb = b.stato === 'completato' ? 1 : 0;
+      if (ca !== cb) return ca - cb;
+      return (a.scadenza || '9999') < (b.scadenza || '9999') ? -1 : 1;
+    });
+    if (!lista.length) return h + '<div class="empty">Nessuna voce.<br>Tocca <b>+</b> per aggiungerne una.</div>';
+
+    lista.forEach(function (x) {
+      var s = A.byId(A.CONTI_STATI, x.stato);
+      var scad = x.scadenza && x.stato !== 'completato' && x.scadenza < oggi;
+      h += '<div class="card ' + (x.stato === 'completato' ? 'done ' : '') + (scad ? 'scaduto' : '') + '" style="--c:' + s.colore + '"><div class="card-top">' +
+        '<div><div class="card-title">' + e(x.cliente) + '</div>' + (x.descrizione ? '<div class="card-sub">' + e(x.descrizione) + '</div>' : '') + '</div>' +
+        '<div class="card-time">' + U.fmtEuro(x.importo) + '</div></div>' +
+        '<div class="meta-row"><span class="badge" style="--c:' + s.colore + '">' + s.icona + ' ' + e(s.nome) + '</span>' +
+        (x.cat ? UI.badge(x.cat) : '') +
+        (x.scadenza ? '<span class="' + (scad ? 'err-txt' : 'card-sub') + '">⏰ ' + U.fmtDataBreve(x.scadenza) + (scad ? ' – SCADUTA' : '') + '</span>' : '') + '</div>' +
+        UI.azioniCard('contabilita', x.id) + '</div>';
+    });
+    return h;
+  };
+
+  UI.vSpese = function () {
+    var v = A.view;
+    var h = '<div class="card plain"><div class="section-title" style="margin-top:0">⚡ Inserimento veloce</div>' +
+      '<form id="form-spesa-rapida" autocomplete="off">' + UI.campiSpesa(null) +
+      '<button type="submit" class="btn primary block" data-action="spesa-rapida">Salva spesa</button></form></div>';
+
+    h += '<div class="field"><label>Mese</label><input type="month" id="spese-mese" value="' + v.speseMese + '"></div>';
+    var lista = S.lista('spese').filter(function (x) { return (x.data || '').slice(0, 7) === v.speseMese; });
+    lista.sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+    var tot = lista.reduce(function (s, x) { return s + (x.importo || 0); }, 0);
+    h += '<div class="summary"><div class="stat wide"><div class="lbl">Totale spese – ' + e(U.fmtMese(v.speseMese)) + ' (' + lista.length + ' voci)</div><div class="val">' + U.fmtEuro(tot) + '</div></div></div>';
+
+    if (!lista.length) return h + '<div class="empty">Nessuna spesa in questo mese.</div>';
+
+    var perCat = {};
+    lista.forEach(function (x) { perCat[x.cat] = (perCat[x.cat] || 0) + (x.importo || 0); });
+    h += '<div class="meta-row" style="margin-bottom:10px">' + Object.keys(perCat).map(function (k) {
+      var c = A.catById(k);
+      return '<span class="badge' + (c.id === 'sopralluoghi' ? ' amber' : '') + '" style="--c:' + c.colore + '">' + c.icona + ' ' + U.fmtEuro(perCat[k]) + '</span>';
+    }).join('') + '</div>';
+
+    lista.forEach(function (x) {
+      var c = A.catById(x.cat);
+      h += '<div class="card" style="--c:' + c.colore + '"><div class="card-top"><div><div class="card-title">' + e(x.causale) + '</div>' +
+        '<div class="card-sub">' + U.fmtDataBreve(x.data) + ' · ' + e(x.metodo || '') + (x.commessa ? ' · ' + e(x.commessa) : '') + '</div></div>' +
+        '<div class="card-time">' + U.fmtEuro(x.importo) + '</div></div>' +
+        '<div class="meta-row">' + UI.badge(x.cat) + '</div>' + UI.azioniCard('spese', x.id) + '</div>';
+    });
+    return h;
+  };
+
+  /* ---------- Vista ORE MASSIGNAN ---------- */
+  UI.oreDelMese = function () {
+    var ym = A.view.oreMese;
+    var l = S.lista('ore').filter(function (x) { return (x.data || '').slice(0, 7) === ym; });
+    l.sort(function (a, b) { return (a.data + (a.oraInizio || '')) < (b.data + (b.oraInizio || '')) ? 1 : -1; });
+    return l;
+  };
+
+  UI.vOre = function () {
+    var v = A.view, lista = UI.oreDelMese();
+    var min = lista.reduce(function (s, x) { return s + (x.minuti || 0); }, 0);
+    var giorni = {}; lista.forEach(function (x) { giorni[x.data] = 1; });
+    var h = '<div class="field"><label>Mese</label><input type="month" id="ore-mese" value="' + v.oreMese + '"></div>' +
+      '<div class="summary"><div class="stat wide"><div class="lbl">Totale ore – ' + e(U.fmtMese(v.oreMese)) + '</div><div class="val ok-txt">' + U.fmtOre(min) + '</div>' +
+      '<div class="card-sub">' + U.fmtDurata(min) + ' · ' + Object.keys(giorni).length + ' giorni · ' + lista.length + ' registrazioni</div></div></div>' +
+      '<div class="btn-row"><button class="btn" data-action="ore-export-txt">📄 Riepilogo testo</button>' +
+      '<button class="btn" data-action="ore-export-csv">📊 Esporta CSV</button></div>';
+
+    if (!lista.length) return h + '<div class="empty">Nessuna ora registrata in questo mese.<br>Tocca <b>+</b> per aggiungerne.</div>';
+    lista.forEach(function (x) {
+      h += '<div class="card" style="--c:#16a34a"><div class="card-top"><div><div class="card-title">' + e(x.commessa || 'Senza commessa') + '</div>' +
+        '<div class="card-sub">' + e(U.fmtData(x.data)) + ' · ' + x.oraInizio + '–' + x.oraFine + '</div>' +
+        (x.descrizione ? '<div class="card-sub">' + e(x.descrizione) + '</div>' : '') + '</div>' +
+        '<div class="card-time">' + U.fmtOre(x.minuti) + '</div></div>' + UI.azioniCard('ore', x.id) + '</div>';
+    });
+    return h;
+  };
+
+  /* ---------- Vista IMPOSTAZIONI ---------- */
+  UI.vImpostazioni = function () {
+    var c = A.GH.cfg;
+    var h = '<div class="section-title" style="margin-top:4px">Connessione GitHub</div><div class="card plain">' +
+      '<div class="grid2">' + fld('Owner (username)', '<input id="gh-owner" value="' + e(c.owner) + '" autocapitalize="off" autocomplete="off">') +
+      fld('Repository', '<input id="gh-repo" value="' + e(c.repo) + '" autocapitalize="off" autocomplete="off">') + '</div>' +
+      '<div class="grid2">' + fld('Branch', '<input id="gh-branch" value="' + e(c.branch) + '" autocapitalize="off">') +
+      fld('Percorso file dati', '<input id="gh-path" value="' + e(c.path) + '" autocapitalize="off">') + '</div>' +
+      fld('Personal Access Token (solo su questo dispositivo)', '<input id="gh-token" type="password" value="' + e(c.token) + '" autocomplete="off" autocapitalize="off">') +
+      '<label class="check"><input type="checkbox" id="gh-auto"' + (c.autoSync ? ' checked' : '') + '> Salvataggio automatico ad ogni modifica</label>' +
+      '<label class="check"><input type="checkbox" id="gh-avvio"' + (c.scaricaAvvio ? ' checked' : '') + '> Scarica da GitHub all\'avvio (se non ci sono modifiche locali)</label>' +
+      '<div class="note">Il token (PAT) richiede permesso <b>Contents: Read and write</b> sul repository. Resta solo nel localStorage del dispositivo.</div>' +
+      '<button class="btn primary block" data-action="gh-salva-cfg">💾 Salva configurazione</button></div>';
+
+    h += '<div class="section-title">Stato sincronizzazione</div><div class="card plain"><div id="gh-stato" class="card-title"></div>' +
+      '<div id="gh-msg" class="card-sub"></div>' +
+      '<div class="btn-row"><button class="btn" data-action="gh-scarica">⬇️ Scarica da GitHub</button>' +
+      '<button class="btn primary" data-action="gh-salva">⬆️ Salva su GitHub</button></div></div>';
+
+    h += '<div class="section-title">Backup di emergenza</div><div class="card plain"><div class="btn-row">' +
+      '<button class="btn" data-action="bk-scarica">📥 Scarica backup JSON locale</button>' +
+      '<button class="btn" data-action="bk-copia">📋 Copia JSON negli appunti</button>' +
+      '<button class="btn" data-action="bk-ripristina">♻️ Ripristina da JSON locale</button></div>' +
+      '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
+
+    h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
+      '<ul><li><b>Rev. 01</b>: struttura base – Agenda, Cose da fare, Contabilità &amp; Spese, Ore Massignan, Sync GitHub, backup JSON.</li></ul></div>' +
+      '<div class="footer-credit">' + e(A.Cfg.CREDITI) + '</div>';
+    return h;
+  };
+
+  UI.aggiornaSync = function () {
+    var G = A.GH;
+    var pill = document.getElementById('sync-pill');
+    if (pill) {
+      var lbl = { off: 'Sync off', dirty: '● Da salvare', busy: '⟳ Sync…', ok: '✓ Sync', err: '⚠ Errore' }[G.stato];
+      pill.textContent = lbl; pill.className = 'pill pill-' + G.stato;
+    }
+    var s = document.getElementById('gh-stato'), m = document.getElementById('gh-msg');
+    if (s) s.textContent = { off: 'Non configurato', dirty: 'Modifiche da salvare', busy: 'Operazione in corso…', ok: 'Sincronizzato', err: 'Errore' }[G.stato];
+    if (m) m.textContent = G.messaggio || '';
+  };
+
+  /* ---------- Render principale ---------- */
+  UI.render = function () {
+    var v = A.view;
+    var fn = { agenda: UI.vAgenda, todo: UI.vTodo, conti: UI.vConti, ore: UI.vOre, impostazioni: UI.vImpostazioni }[v.tab];
+    var y = window.scrollY;
+    document.getElementById('vista').innerHTML = fn();
+    document.getElementById('titolo-vista').textContent = TITOLI[v.tab];
+    document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === v.tab); });
+    document.getElementById('fab').style.display = v.tab === 'impostazioni' ? 'none' : '';
+    window.scrollTo(0, y);
+    UI.aggiornaSync();
+  };
+})();
