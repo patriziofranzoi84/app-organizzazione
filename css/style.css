@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 06 =====
+/* ===== Organizzazione & Studio - Rev. 08 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -490,3 +490,68 @@ body { overflow-x: clip; }
   background: var(--bg); border: 1px dashed var(--border);
   font-size: 1rem; font-weight: 600;
 }
+
+/* ===== Rev. 07: palette categorie senza colori doppi (colori in js/state.js) =====
+   I colori restano definiti in un solo punto (App.CATEGORIE) e arrivano agli elementi come variabile --c.
+   Qui solo la leggibilita' del TESTO colorato: ciano (Sopralluoghi) e sabbia (Multites) su fondo bianco hanno poco contrasto,
+   quindi orario e importo delle card sono una miscela 68% colore categoria + 32% colore testo del tema (scura in chiaro, chiara in scuro).
+   La prima dichiarazione e' il ripiego per browser senza color-mix(). */
+.ev-t1, .card-time {
+  color: var(--c, var(--text));
+  color: color-mix(in srgb, var(--c, var(--text)) 68%, var(--text));
+}
+/* campiture calendario: l'orario resta nel colore del tema (alto contrasto sulla tinta 30% di qualunque categoria) */
+.cal-seg { color: var(--text); }
+
+/* ===== Rev. 08: popup "giorno ingrandito" (Agenda > Mese; js/daypop.js) =====
+   Pressione prolungata (touch) o doppio clic (mouse) su una casella giorno. Misure in rem: segue lo zoom testo (Rev. 06). */
+/* caselle giorno: niente menu "tieni premuto" di sistema, niente selezione del testo con il doppio clic */
+.cal-day { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
+/* sfondo oscurato: NON intercetta i tocchi, cosi' un clic su un altro giorno lo seleziona subito e chiude il popup */
+.daypop-dim { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .42); pointer-events: none; }
+.daypop {
+  position: fixed; z-index: 70; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(92vw, 420px); max-width: 92vw;
+  max-height: calc(100vh - 2 * var(--nav-h) - 1.5rem);
+  max-height: calc(100dvh - 2 * var(--nav-h) - 1.5rem);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--border); border-radius: 1.125rem;
+  padding: .875rem .875rem .875rem;
+  box-shadow: 0 .75rem 2.25rem rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .08);
+  animation: daypop-in .16s ease-out;
+}
+@keyframes daypop-in {
+  from { opacity: 0; transform: translate(-50%, -47%) scale(.96); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.daypop-x {
+  position: absolute; top: .5rem; right: .5rem; z-index: 1;
+  width: 2.25rem; height: 2.25rem; border-radius: .625rem; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.daypop-x:active { transform: scale(.94); }
+.daypop-head { flex: 0 0 auto; padding-right: 2.5rem; margin-bottom: .625rem; }
+.daypop-date { font-weight: 800; font-size: 1.1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.daypop-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .625rem; margin-top: .25rem; color: var(--hint); font-size: .82rem; }
+.daypop-sub .oggi-tag { font-size: .7rem; background: var(--btn); color: var(--btn-text); padding: .125rem .5rem; border-radius: 999px; font-weight: 700; }
+.daypop-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.daypop-add { flex: 0 0 auto; margin-top: .5rem; }
+.dp-empty { text-align: center; color: var(--hint); padding: 1.25rem .5rem; font-weight: 600; }
+
+/* singolo impegno: fascia con il colore della categoria */
+.dp-ev {
+  display: flex; gap: .625rem; margin-bottom: .5rem; padding: .5rem .625rem;
+  border-left: .25rem solid var(--c); border-radius: .75rem;
+  background: var(--bg);
+  background: color-mix(in srgb, var(--c) 12%, var(--card));
+}
+.dp-time { flex: 0 0 4rem; text-align: center; border-right: 1px solid var(--border); padding-right: .5rem; }
+.dp-time b { display: block; font-size: 1.05rem; line-height: 1.15; color: var(--c, var(--text)); color: color-mix(in srgb, var(--c, var(--text)) 68%, var(--text)); }
+.dp-time b.dp-all { font-size: .8rem; }
+.dp-time span { display: block; font-size: .82rem; color: var(--hint); }
+.dp-time em { display: block; font-style: normal; font-size: .7rem; color: var(--hint); margin-top: .1875rem; }
+.dp-body { flex: 1; min-width: 0; }
+.dp-title { font-weight: 800; font-size: 1.02rem; overflow-wrap: anywhere; }
+.dp-actions { margin-top: .4375rem; }

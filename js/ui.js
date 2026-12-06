@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 06 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -18,7 +18,7 @@
   /* ---------- Elementi base ---------- */
   UI.badge = function (catId) {
     var c = A.catById(catId);
-    return '<span class="badge' + (c.id === 'sopralluoghi' ? ' amber' : '') + '" style="--c:' + c.colore + '">' + c.icona + ' ' + e(c.nome) + '</span>';
+    return '<span class="badge' + (c.chiaro ? ' amber' : '') + '" style="--c:' + c.colore + '">' + c.icona + ' ' + e(c.nome) + '</span>';
   };
 
   UI.chip = function (azione, attrs, testo, attivo, colore, amber) {
@@ -32,7 +32,7 @@
     ids.forEach(function (id) {
       var c = A.catById(id);
       /* Rev. 05: solo il nome (il colore e' nel bordino) per stare su max 2 righe */
-      h += UI.chip(azione, 'data-val="' + c.id + '"', e(c.nome), corrente === c.id, c.colore, c.id === 'sopralluoghi');
+      h += UI.chip(azione, 'data-val="' + c.id + '"', e(c.nome), corrente === c.id, c.colore, !!c.chiaro);
     });
     return h + '</div>';
   };
@@ -453,7 +453,7 @@
     lista.forEach(function (x) { perCat[x.cat] = (perCat[x.cat] || 0) + (x.importo || 0); });
     h += '<div class="meta-row" style="margin-bottom:10px">' + Object.keys(perCat).map(function (k) {
       var c = A.catById(k);
-      return '<span class="badge' + (c.id === 'sopralluoghi' ? ' amber' : '') + '" style="--c:' + c.colore + '">' + c.icona + ' ' + U.fmtEuro(perCat[k]) + '</span>';
+      return '<span class="badge' + (c.chiaro ? ' amber' : '') + '" style="--c:' + c.colore + '">' + c.icona + ' ' + U.fmtEuro(perCat[k]) + '</span>';
     }).join('') + '</div>';
 
     lista.forEach(function (x) {
@@ -486,7 +486,8 @@
 
     if (!lista.length) return h + '<div class="empty">Nessuna ora registrata in questo mese.<br>Tocca <b>+</b> per aggiungerne.</div>';
     lista.forEach(function (x) {
-      h += '<div class="card" style="--c:#16a34a"><div class="card-top"><div><div class="card-title">' + e(x.commessa || 'Senza commessa') + '</div>' +
+      /* Rev. 07: le ore sono di Massignan -> bordo con il colore della categoria (prima verde fisso #16a34a) */
+      h += '<div class="card" style="--c:' + A.catById('massignan').colore + '"><div class="card-top"><div><div class="card-title">' + e(x.commessa || 'Senza commessa') + '</div>' +
         '<div class="card-sub">' + e(U.fmtData(x.data)) + ' · ' + x.oraInizio + '–' + x.oraFine + '</div>' +
         (x.descrizione ? '<div class="card-sub">' + e(x.descrizione) + '</div>' : '') + '</div>' +
         '<div class="card-time">' + U.fmtOre(x.minuti) + '</div></div>' + UI.azioniCard('ore', x.id) + '</div>';
@@ -543,7 +544,9 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 06</b>: nuova sezione "Dimensione Caratteri (Zoom Testo)" in Impostazioni: da -20% a +15% con A-/A+ e anteprima, salvata solo sul dispositivo (localStorage), applicata all\'avvio prima del rendering.</li>' +
+      '<ul><li><b>Rev. 08</b>: vista Mese: tenendo premuto (circa mezzo secondo) o con doppio clic su un giorno si apre un riquadro ingrandito con tutti gli impegni, le ore impegnate, Modifica/Duplica e "+ Nuovo impegno"; si chiude toccando un altro giorno, fuori dal riquadro, con la ✕ o con Esc.</li>' +
+      '<li><b>Rev. 07</b>: palette categorie senza colori doppi: Sopralluoghi ciano, Multites giallo sabbia, Massignan marrone (testo scuro sui colori chiari); applicata a filtri, badge, bordi card, campiture calendario e menu categoria.</li>' +
+      '<li><b>Rev. 06</b>: nuova sezione "Dimensione Caratteri (Zoom Testo)" in Impostazioni: da -20% a +15% con A-/A+ e anteprima, salvata solo sul dispositivo (localStorage), applicata all\'avvio prima del rendering.</li>' +
       '<li><b>Rev. 05</b>: barra titolo superiore rimossa, 📤 Condividi nella barra in basso, Sync compatto accanto a Elenco/Settimana/Mese, categorie compatte su 2 righe, calendari con campiture colorate proporzionali alla durata e orario di inizio, Oggi in azzurro e giorno selezionato con bordo rosso.</li>' +
       '<li><b>Rev. 04</b>: nessuno scorrimento orizzontale in nessuna schermata, filtri a capo automatico, pulsanti Modifica/Duplica/Elimina compatti su una riga, Agenda Settimana e Mese uniformate (tocco su un giorno = appuntamenti subito sotto, oggi selezionato di default).</li>' +
       '<li><b>Rev. 03</b>: nuovo modulo Appuntamento compatto (tutto visibile senza scorrere), 8 categorie aggiornate, calcolo automatico Ora fine ⇄ Durata, Note auto-espandibili, pulsanti Annulla (sinistra) / Salva (destra).</li>' +

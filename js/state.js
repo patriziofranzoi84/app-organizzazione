@@ -1,27 +1,29 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 06 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 06',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 06",
+    VERSIONE: 'Rev. 08',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
 
-  /* Rev. 03: 8 categorie, in quest'ordine (menu, filtri, pallini calendario, badge) */
+  /* Rev. 03: 8 categorie, in quest'ordine (menu, filtri, pallini calendario, badge)
+     Rev. 07: palette rivista, nessun colore doppio. Unica fonte dei colori: ogni vista legge da qui.
+     chiaro:true = colore chiaro -> testo SCURO su badge / chip attivi (contrasto); i colori scuri hanno testo bianco. */
   App.CATEGORIE = [
-    { id: 'personali',    nome: 'Personali',    colore: '#0d9488', icona: '👤' },
-    { id: 'lavori',       nome: 'Lavori',       colore: '#0284c7', icona: '💼' },
-    { id: 'sopralluoghi', nome: 'Sopralluoghi', colore: '#eab308', icona: '📍' },
-    { id: 'famiglia',     nome: 'Famiglia',     colore: '#e11d48', icona: '👪' },
-    { id: 'multites',     nome: 'Multites',     colore: '#ea580c', icona: '🏭' },
-    { id: 'massignan',    nome: 'Massignan',    colore: '#16a34a', icona: '🏢' },
-    { id: 'ripetizioni',  nome: 'Ripetizioni',  colore: '#64748b', icona: '📚' },
-    { id: 'svago',        nome: 'Svago/media',  colore: '#9333ea', icona: '🎬' }
+    { id: 'personali',    nome: 'Personali',    colore: '#059669', icona: '👤' }, /* verde smeraldo */
+    { id: 'lavori',       nome: 'Lavori',       colore: '#2563eb', icona: '💼' }, /* blu reale */
+    { id: 'sopralluoghi', nome: 'Sopralluoghi', colore: '#06b6d4', icona: '📍', chiaro: true }, /* ciano vivo */
+    { id: 'famiglia',     nome: 'Famiglia',     colore: '#e11d48', icona: '👪' }, /* rosa / corallo */
+    { id: 'multites',     nome: 'Multites',     colore: '#c8963e', icona: '🏭', chiaro: true }, /* giallo sabbia / ocra dorato */
+    { id: 'massignan',    nome: 'Massignan',    colore: '#854d0e', icona: '🏢' }, /* marrone */
+    { id: 'ripetizioni',  nome: 'Ripetizioni',  colore: '#64748b', icona: '📚' }, /* grigio ardesia */
+    { id: 'svago',        nome: 'Svago/media',  colore: '#9333ea', icona: '🎬' }  /* viola */
   ];
   /* Filtri rapidi della scheda "Cose da fare": Tutti + le 8 categorie */
   App.FILTRI_TODO = ['tutti'].concat(App.CATEGORIE.map(function (c) { return c.id; }));

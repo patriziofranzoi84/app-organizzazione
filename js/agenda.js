@@ -1,5 +1,5 @@
 /* agenda.js - Scheda Agenda: viste Elenco / Settimana / Mese
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 06 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 08 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -59,7 +59,7 @@
     return Math.max(m && m > 0 ? m : 60, 20);
   }
   /* Campiture del giorno: una fascia per impegno, altezza proporzionale alla durata,
-     colore categoria al 30% con bordino pieno a sinistra e orario di inizio leggibile */
+     colore categoria (App.CATEGORIE, Rev. 07) al 30% con bordino pieno a sinistra e orario di inizio leggibile */
   function fasce(evs, max) {
     if (!evs.length) return '';
     var vis = evs.slice(0, max), extra = evs.length - vis.length;
