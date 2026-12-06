@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 03 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 04 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -519,7 +519,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 03</b>: nuovo modulo Appuntamento compatto (tutto visibile senza scorrere), 8 categorie aggiornate, calcolo automatico Ora fine ⇄ Durata, Note auto-espandibili, pulsanti Annulla (sinistra) / Salva (destra).</li>' +
+      '<ul><li><b>Rev. 04</b>: nessuno scorrimento orizzontale in nessuna schermata, filtri a capo automatico, pulsanti Modifica/Duplica/Elimina compatti su una riga, Agenda Settimana e Mese uniformate (tocco su un giorno = appuntamenti subito sotto, oggi selezionato di default).</li>' +
+      '<li><b>Rev. 03</b>: nuovo modulo Appuntamento compatto (tutto visibile senza scorrere), 8 categorie aggiornate, calcolo automatico Ora fine ⇄ Durata, Note auto-espandibili, pulsanti Annulla (sinistra) / Salva (destra).</li>' +
       '<li><b>Rev. 02</b>: nuova Agenda con viste Elenco / Settimana / Mese, pannello "Condividi &amp; Riepiloghi" (icona in alto), card più compatte.</li>' +
       '<li><b>Rev. 01</b>: struttura base – Agenda, Cose da fare, Contabilità &amp; Spese, Ore Massignan, Sync GitHub, backup JSON.</li></ul></div>' +
       '<div class="footer-credit">' + e(A.Cfg.CREDITI) + '</div>';

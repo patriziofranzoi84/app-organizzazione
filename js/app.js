@@ -1,5 +1,5 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 03 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 04 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
@@ -120,16 +120,28 @@
     return vuota ? t + '\nNessun impegno nel periodo.' : t.trim();
   }
 
-  /* Navigazione agenda: settimana ±7 giorni, mese ±1 */
+  /* Navigazione agenda: settimana ±7 giorni, mese ±1.
+     Rev. 04: dopo lo spostamento si seleziona oggi (se nel periodo mostrato) altrimenti il primo giorno del periodo */
   function spostaAgenda(dir) {
-    var v = A.view;
-    if (v.agendaVista === 'settimana') { v.agendaGiorno = U.addDays(v.agendaGiorno, dir * 7); }
+    var v = A.view, o = U.oggi();
+    if (v.agendaVista === 'settimana') {
+      var w = U.settimana(U.addDays(v.agendaGiorno, dir * 7));
+      v.agendaGiorno = (w.dal <= o && o <= w.al) ? o : w.dal;
+    }
     else if (v.agendaVista === 'mese') {
       var p = v.agendaGiorno.split('-');
       var ym = U.isoDa(new Date(+p[0], +p[1] - 1 + dir, 1)).slice(0, 7);
       v.agendaGiorno = ym === U.meseCorrente() ? U.oggi() : ym + '-01';
     }
     UI.render();
+  }
+  /* Rev. 04: dopo la selezione di un giorno, se il dettaglio resta sotto il bordo visibile lo porta in vista */
+  function mostraDettaglioGiorno() {
+    var d = document.getElementById('ag-dettaglio');
+    if (!d) return;
+    var limite = window.innerHeight - 66 - 110; /* tab bar + testata dettaglio */
+    var top = d.getBoundingClientRect().top;
+    if (top > limite) window.scrollBy({ top: top - limite, behavior: 'smooth' });
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
@@ -194,9 +206,12 @@
     var v = A.view, a = el.dataset.action, val = el.dataset.val, id = el.dataset.id, coll = el.dataset.coll;
     switch (a) {
       case 'tab': v.tab = el.dataset.tab; window.scrollTo(0, 0); UI.render(); break;
-      case 'agenda-vista': v.agendaVista = val; UI.render(); break;
+      case 'agenda-vista':
+        v.agendaVista = val;
+        if (val !== 'elenco') v.agendaGiorno = U.oggi(); /* Rev. 04: all'apertura si seleziona oggi */
+        UI.render(); break;
       case 'agenda-passati': v.agendaPassati = !v.agendaPassati; UI.render(); break;
-      case 'ag-giorno': v.agendaGiorno = val; UI.render(); break;
+      case 'ag-giorno': v.agendaGiorno = val; UI.render(); mostraDettaglioGiorno(); break;
       case 'ag-oggi': v.agendaGiorno = U.oggi(); UI.render(); break;
       case 'ag-prev': spostaAgenda(-1); break;
       case 'ag-next': spostaAgenda(1); break;

@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 03 =====
+/* ===== Organizzazione & Studio - Rev. 04 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -300,3 +300,51 @@ body {
 .sheet.compact .btn-bar { margin-top: 4px; }
 .sheet.compact .btn-bar .btn { min-height: 44px; }
 .sheet.compact .btn-bar .btn.primary { background: var(--ok); color: #fff; }
+
+/* ===== Rev. 04: zero scorrimento orizzontale, pulsanti card compatti, dettaglio giorno ===== */
+html, body { max-width: 100vw; overflow-x: hidden; }
+/* body: "clip" non crea un contenitore di scorrimento, cosi' la topbar sticky continua a funzionare */
+body { overflow-x: clip; }
+.topbar, .vista, .tabbar, .sheet, .overlay, .card, .summary, .stat, .segment, .version-box, .field { max-width: 100%; box-sizing: border-box; }
+.vista { overflow-x: hidden; width: 100%; }
+
+/* testi lunghi vanno a capo senza spingere fuori i pulsanti */
+.card-title, .card-sub, .detail-date, .stat .lbl, .stat .val, .note, .check, .version-box, .footer-credit, .empty {
+  word-break: break-word; overflow-wrap: anywhere;
+}
+.card-top > div, .ev-body, .detail-head > div { min-width: 0; }
+
+/* barra superiore: il titolo si accorcia, le azioni restano visibili */
+.topbar h1 { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px; }
+.top-actions { flex: 0 0 auto; }
+
+/* filtri / chip: andata a capo automatica (niente scorrimento laterale) */
+.chips { flex-wrap: wrap; overflow: visible; gap: 6px; padding: 2px 0 8px; }
+.chip { flex: 0 1 auto; max-width: 100%; padding: 6px 11px; font-size: .8rem; }
+
+/* griglie: le colonne possono restringersi */
+.cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-day { min-width: 0; overflow: hidden; }
+.summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field input, .field select, .field textarea { min-width: 0; max-width: 100%; }
+.sheet { overflow-x: hidden; }
+.segment button { min-width: 0; padding-left: 4px; padding-right: 4px; }
+.cal-nav .chip { flex: 0 0 auto; }
+
+/* pulsanti azione delle card (Modifica / Duplica / Elimina): compatti, sempre su una riga */
+.card-actions { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 8px; }
+.card-actions .btn {
+  flex: 1 1 0; min-width: 0; min-height: 32px; padding: 4px 6px;
+  font-size: 12px; line-height: 1.2; border-radius: 9px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* card impegno: i pulsanti occupano tutta la larghezza della card, sotto orario e testo */
+.ev { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
+.ev .card-actions { flex: 0 0 100%; }
+.card .btn.small { min-height: 32px; }
+
+/* dettaglio del giorno (Settimana e Mese) */
+#ag-dettaglio { scroll-margin-bottom: calc(var(--nav-h) + 24px); }
+.detail-head .btn { white-space: normal; }

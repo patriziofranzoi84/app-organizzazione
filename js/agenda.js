@@ -1,5 +1,5 @@
 /* agenda.js - Scheda Agenda: viste Elenco / Settimana / Mese
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 03 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 04 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -45,7 +45,7 @@
       (x.luogo ? '<div class="card-sub">📍 ' + e(x.luogo) + '</div>' : '') +
       (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') +
       '<div class="meta-row">' + UI.badge(x.cat) + (conData ? '<span class="tag">' + U.fmtDataBreve(x.data) + '</span>' : '') + '</div>' +
-      UI.azioniCard('agenda', x.id) + '</div></div>';
+      '</div>' + UI.azioniCard('agenda', x.id) + '</div>';
   };
 
   function dots(evs, max) {
@@ -61,15 +61,15 @@
       '<button class="chip" data-action="ag-oggi">Oggi</button></div>';
   }
 
-  /* Elenco dettagliato di un giorno con "+ Aggiungi in questa data" */
+  /* Elenco dettagliato di un giorno con "+ Aggiungi in questo giorno" */
   function dettaglio(iso, idx) {
     var evs = idx[iso] || [];
-    var h = '<div class="detail-head"><div><div class="detail-date">' + e(capPrima(U.fmtData(iso, true))) +
+    var h = '<div id="ag-dettaglio"><div class="detail-head"><div><div class="detail-date">' + e(capPrima(U.fmtData(iso, true))) +
       (iso === U.oggi() ? ' <span class="oggi-tag">Oggi</span>' : '') + '</div>' +
       '<div class="card-sub">' + (evs.length ? evs.length + (evs.length > 1 ? ' impegni' : ' impegno') : 'Nessun impegno – giornata libera') + '</div></div>' +
-      '<button class="btn small primary" data-action="agenda-aggiungi" data-val="' + iso + '">+ Aggiungi in questa data</button></div>';
+      '<button class="btn small primary" data-action="agenda-aggiungi" data-val="' + iso + '">+ Aggiungi in questo giorno</button></div>';
     evs.forEach(function (x) { h += UI.cardAgenda(x); });
-    return h;
+    return h + '</div>';
   }
 
   /* ---------- Vista A: Elenco ---------- */
