@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 12 =====
+/* ===== Organizzazione & Studio - Rev. 13 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -638,3 +638,17 @@ body.td-dragging { -webkit-user-select: none; user-select: none; }
 .sub-chips { margin-top: .25rem; } /* Rev. 12: stessa griglia compatta 5 colonne x 2 righe dei filtri categoria (Tutte + 8 sottocategorie) */
 .sub-sw { display: inline-block; width: .75rem; height: .75rem; margin-left: .3rem; border-radius: 50%; vertical-align: -.05rem; border: 1px solid var(--border); }
 .sub-wrap[hidden] { display: none; }
+
+/* ===== Rev. 13: collegamento Agenda <-> Da fare e filtro "Mostra trascorsi" (tutto in rem/%, nessuna larghezza fissa: nessuno scorrimento orizzontale) ===== */
+.ag-passati { display: flex; align-items: center; gap: .4rem; margin: .2rem 0 .15rem; min-height: 1.5rem; font-size: .8rem; color: var(--text); cursor: pointer; -webkit-user-select: none; user-select: none; }
+.ag-passati input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: 0; }
+/* giorni trascorsi attenuati nelle viste Settimana / Mese quando "Mostra trascorsi" e' spenta (la griglia resta leggibile e toccabile) */
+.cal-day.past:not(.sel) { opacity: .5; }
+.cal-day.past.sel { opacity: .8; }
+/* spunte del modulo appuntamento affiancate (a capo se manca spazio) */
+.chk-row { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; margin-top: .2rem; }
+.chk-row .check { margin: 0; font-size: .8rem; min-width: 0; overflow-wrap: anywhere; }
+.check-link.linked { color: var(--ok, #16a34a); font-weight: 700; }
+/* etichette sulle card Agenda */
+.tag-link { font-weight: 600; }
+.tag-ok { color: var(--ok, #16a34a); font-weight: 700; }

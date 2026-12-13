@@ -1,5 +1,6 @@
 /* agenda.js - Scheda Agenda: viste Elenco / Settimana / Mese
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
+   Rev. 13: etichette di collegamento con "Da fare" (🔗 / 📌 Scadenza / ✔ Eseguita), casella "Mostra trascorsi" (Elenco: nasconde; Settimana/Mese: attenua).
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -34,6 +35,15 @@
     return idx;
   };
 
+  /* Rev. 13: etichette del collegamento con "Da fare". Gli eventi restano SEMPRE visibili: se l'attivita' collegata e' completata compare solo un ✔ discreto.
+     source 'todo' = promemoria di scadenza generato da una riga "Da fare"; source 'agenda' = impegno con riga collegata. */
+  UI.tagLink = function (x) {
+    var t = x.linked_id ? S.get('todo', x.linked_id) : null;
+    if (!t) return '';
+    return '<span class="tag tag-link" title="Collegato a Da fare">' + (x.source === 'todo' ? '📌 Scadenza' : '🔗 Da fare') + '</span>' +
+      (t.fatto ? '<span class="tag tag-ok" title="Attività collegata completata">✔ Eseguita</span>' : '');
+  };
+
   /* Card impegno compatta: orario a sinistra, titolo, badge, azioni */
   UI.cardAgenda = function (x, conData) {
     var c = A.stile(x.cat, x.sottocategoria), m = U.minuti(x.oraInizio, x.oraFine);
@@ -47,7 +57,7 @@
       '<div class="ev-body"><div class="card-title">' + e(x.titolo) + '</div>' +
       (x.luogo ? '<div class="card-sub">📍 ' + e(x.luogo) + '</div>' : '') +
       (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') +
-      '<div class="meta-row">' + UI.badge(x.cat, x.sottocategoria) + (x.provvisorio ? '<span class="tag tag-prov">⏳ Da confermare</span>' : '') + (conData ? '<span class="tag">' + U.fmtDataBreve(x.data) + '</span>' : '') + '</div>' +
+      '<div class="meta-row">' + UI.badge(x.cat, x.sottocategoria) + (x.provvisorio ? '<span class="tag tag-prov">⏳ Da confermare</span>' : '') + UI.tagLink(x) + (conData ? '<span class="tag">' + U.fmtDataBreve(x.data) + '</span>' : '') + '</div>' +
       '</div>' + UI.azioniCard('agenda', x.id) + '</div>';
   };
 
@@ -72,8 +82,9 @@
       var sfondo = x.provvisorio
         ? 'repeating-linear-gradient(135deg,' + hexA(col, 0.5) + ' 0,' + hexA(col, 0.5) + ' 3px,' + hexA(col, 0.1) + ' 3px,' + hexA(col, 0.1) + ' 6px)'
         : hexA(col, 0.3);
+      var tdo = x.linked_id ? S.get('todo', x.linked_id) : null; /* Rev. 13: ✔ discreto se l'attivita' collegata e' completata (l'evento resta) */
       return '<span class="cal-seg' + (x.provvisorio ? ' prov' : '') + '" style="--c:' + col + ';background:' + sfondo + ';flex:' + pesoEv(x) + ' 1 0px">' +
-        (x.oraInizio ? e(x.oraInizio) : '') + '</span>';
+        (x.oraInizio ? e(x.oraInizio) : '') + (tdo && tdo.fatto ? '✔' : '') + '</span>';
     }).join('') + (extra > 0 ? '<span class="cal-more">+' + extra + '</span>' : '') + '</span>';
   }
 
@@ -101,7 +112,7 @@
     var giorni = Object.keys(idx).sort();
     if (!v.agendaPassati) giorni = giorni.filter(function (d) { return d >= oggi; });
 
-    var h = '<div class="switch-row">' + UI.chip('agenda-passati', '', '🕘 Impegni passati: ' + (v.agendaPassati ? 'visibili' : 'nascosti'), v.agendaPassati) + '</div>';
+    var h = ''; /* Rev. 13: il filtro e' ora la casella "Mostra trascorsi" in testata Agenda (vale per tutte le viste) */
     if (!giorni.length) {
       return h + '<div class="empty">Nessun impegno in elenco.<br>Tocca <b>+</b> per aggiungerne uno.</div>';
     }
@@ -125,7 +136,7 @@
     h += '<div class="cal-grid cal-week">';
     for (var i = 0; i < 7; i++) {
       var d = U.addDays(w.dal, i), evs = idx[d] || [];
-      h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + '" data-action="ag-giorno" data-val="' + d + '">' +
+      h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + (!v.agendaPassati && d < oggi ? ' past' : '') + '" data-action="ag-giorno" data-val="' + d + '">' +
         '<span class="dow">' + DOW[i] + '</span><span class="num">' + U.dataDa(d).getDate() + '</span>' + fasce(evs, 5) + '</button>';
     }
     return h + '</div>' + dettaglio(v.agendaGiorno, idx);
@@ -142,7 +153,7 @@
     h += '<div class="cal-grid">' + DOW.map(function (n) { return '<div class="cal-dow">' + n + '</div>'; }).join('');
     for (var d = inizio; d <= fine; d = U.addDays(d, 1)) {
       var evs = idx[d] || [];
-      h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + (d.slice(0, 7) !== ym ? ' out' : '') +
+      h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + (d.slice(0, 7) !== ym ? ' out' : '') + (!v.agendaPassati && d < oggi ? ' past' : '') +
         '" data-action="ag-giorno" data-val="' + d + '"><span class="num">' + U.dataDa(d).getDate() + '</span>' + fasce(evs, 4) + '</button>';
     }
     return h + '</div>' + dettaglio(v.agendaGiorno, idx);
@@ -155,6 +166,8 @@
       return '<button data-action="agenda-vista" data-val="' + s[0] + '" class="' + (v.agendaVista === s[0] ? 'active' : '') + '">' + s[1] + '</button>';
     }).join('') + '</div>' +
       '<button id="sync-pill" class="pill pill-off sync-mini" data-action="tab" data-tab="impostazioni" title="Stato sincronizzazione">Sync off</button></div>';
+    /* Rev. 13: casella "Mostra trascorsi" subito sotto il selettore (preferenza salvata sul dispositivo). Spuntata = storico visibile; non spuntata = Elenco parte da oggi, Settimana/Mese attenuano i giorni passati */
+    h += '<label class="ag-passati"><input type="checkbox" data-action="agenda-passati"' + (v.agendaPassati ? ' checked' : '') + '> Mostra trascorsi</label>';
     h += UI.chipsCategorie('agenda-cat', v.agendaCat, false);
     /* Rev. 12: cliccando "Lavoro" compare la fascia con le 8 sottocategorie (multi-selezione); si richiude scegliendo un'altra categoria */
     if (v.agendaCat === 'lavoro') h += UI.chipsSub('agenda-sub', v.agendaSub);

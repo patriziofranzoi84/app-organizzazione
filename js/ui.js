@@ -1,5 +1,6 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
+   Rev. 13: spunta "Aggiungi anche in Da fare" / stato "Collegato a Da fare" nel modulo appuntamento.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -340,6 +341,7 @@
     if (coll === 'agenda') {
       /* Rev. 03: modulo compatto - Titolo / Categoria+Data / Inizio+Fine+Durata / Note (1 riga, auto-grow).
          Il luogo non è più nel modulo: il valore già salvato viene conservato (campo nascosto). */
+      var legato = !!(it.linked_id && S.get('todo', it.linked_id)); /* Rev. 13: impegno gia' collegato a una riga di "Da fare" */
       h = '<form autocomplete="off" class="f-agenda">' +
         fld('Titolo', inp('titolo', 'text', it.titolo, 'required')) +
         '<div class="grid2">' + fld('Categoria', '<select name="cat">' + optCat(catSel(it)) + '</select>') +
@@ -349,7 +351,9 @@
         fld('Durata', '<select name="durata" id="ag-durata">' + UI.optDurate() + '</select>') + '</div>' +
         '<input type="hidden" name="luogo" value="' + e(it.luogo || '') + '">' +
         fld('Note', '<textarea name="note" class="autogrow" rows="1">' + e(it.note || '') + '</textarea>') +
-        '<label class="check check-prov"><input type="checkbox" name="provvisorio" value="1"' + (it.provvisorio ? ' checked' : '') + '> ⏳ Non ancora confermato (tratteggiato)</label>';
+        '<div class="chk-row"><label class="check check-prov"><input type="checkbox" name="provvisorio" value="1"' + (it.provvisorio ? ' checked' : '') + '> ⏳ Non ancora confermato (tratteggiato)</label>' +
+        (legato ? '<div class="check check-link linked">🔗 Collegato a "Da fare"</div>'
+                : '<label class="check check-link"><input type="checkbox" name="creaTodo" value="1"> ➕ Aggiungi anche in "Da fare"</label>') + '</div>';
     } else if (coll === 'todo') {
       h += fld('Attività', inp('titolo', 'text', it.titolo, 'required')) +
         fld('Categoria', '<select name="cat">' + optCat(catSel(it)) + '</select>') + campoSub(it) +
@@ -552,7 +556,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 12</b>: ogni sottocategoria di Lavoro ha il suo colore (Preventivo giallo, Fattura verde, Contabilità azzurro, Sopralluogo rosso, Riunione viola, Multites arancione, Massignan ciano, Verbale magenta) usato per badge, bordo delle card e campiture di Settimana/Mese; in Agenda, cliccando "Lavoro", compaiono le 8 sottocategorie con <b>selezione multipla</b> (più sottocategorie insieme, valida in Elenco, Settimana e Mese); ADS passa a petrolio.</li>' +
+      '<ul><li><b>Rev. 13</b>: <b>Agenda ⇄ Da fare collegate</b>: nel modulo appuntamento la spunta <b>➕ Aggiungi anche in "Da fare"</b> crea la riga collegata (stessi titolo, categoria, sottocategoria e note, scadenza = data dell\'evento); una nuova attività con <b>scadenza</b> compare in automatico in Agenda (tutto il giorno, etichetta 📌 Scadenza); la <b>data</b> si sincronizza nei due sensi, tutto il resto resta indipendente. Spuntare o eliminare l\'attività NON cancella mai l\'evento in Agenda (resta a storico con ✔ Eseguita). In Agenda nuova casella <b>Mostra trascorsi</b> (Elenco: nasconde i giorni passati; Settimana/Mese: li attenua), ricordata sul dispositivo. Collegamenti salvati nel JSON (linked_id, source) e sincronizzati su GitHub.</li>' +
+      '<li><b>Rev. 12</b>: ogni sottocategoria di Lavoro ha il suo colore (Preventivo giallo, Fattura verde, Contabilità azzurro, Sopralluogo rosso, Riunione viola, Multites arancione, Massignan ciano, Verbale magenta) usato per badge, bordo delle card e campiture di Settimana/Mese; in Agenda, cliccando "Lavoro", compaiono le 8 sottocategorie con <b>selezione multipla</b> (più sottocategorie insieme, valida in Elenco, Settimana e Mese); ADS passa a petrolio.</li>' +
       '<li><b>Rev. 11</b>: categorie ristrutturate: <b>Lavori</b> diventa <b>Lavoro</b> con 8 sottocategorie (Preventivo, Contabilità, Fattura, Massignan, Sopralluogo, Riunione, Verbale, Multites; sotto-filtro rapido in "Da fare"); Sopralluoghi, Multites e Massignan non sono più categorie principali (i dati esistenti passano automaticamente a Lavoro + sottocategoria); nuova categoria <b>ADS</b>; card "Da fare" compatte su 3 righe con numero di priorità e maniglia ≡ a sinistra (frecce ▲ ▼ rimosse).</li>' +
       '<li><b>Rev. 10</b>: "Da fare" con doppia vista <b>Lista (Scadenza)</b> / <b>Cronoprogramma</b> (barre da oggi alla scadenza); priorità numerata 1, 2, 3... ricalcolata in automatico e salvata (sincronizzata su GitHub); riordino con trascinamento della maniglia ⋮⋮ (touch e mouse) o con le frecce ▲ ▼; scheda Ore prima di Conti; Conti si apre su "Spese fatte".</li>' +
       '<li><b>Rev. 09</b> (aggiornamento): nuova categoria <b>Mediche</b> in rosso; Famiglia rosa; Multites arancione; l\'Agenda si apre sulla vista Mese (oggi selezionato); negli impegni nuovo flag <b>⏳ Non ancora confermato</b>: card, popup e calendario in versione tratteggiata. Le categorie sono 9 (Tutti + 9 = 10 filtri, sempre 5 colonne x 2 righe).</li><li><b>Rev. 09</b>: "Duplica impegno" propone il giorno successivo (+1, anche a cavallo di mese/anno) con tutti i dati già compilati; menu Durata esteso fino a 8 ore (15m, 30m, 45m, 1h, poi ogni 30 minuti), con calcolo Ora inizio / Ora fine / Durata valido su tutto l\'intervallo.</li>' +

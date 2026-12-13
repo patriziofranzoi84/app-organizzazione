@@ -1,12 +1,18 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
+   Rev. 13: collegamento Agenda <-> Da fare (js/collega.js) e filtro "Mostra trascorsi" salvato nel localStorage del dispositivo.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
 
+  /* Rev. 13: preferenza "Mostra trascorsi" (Agenda), per dispositivo: solo localStorage, NON nel JSON su GitHub. Predefinito: nascosti. */
+  var LS_PASSATI = 'app_agenda_trascorsi';
+  function leggiPassati() { try { return localStorage.getItem(LS_PASSATI) === '1'; } catch (er) { return false; } }
+  function salvaPassati(v) { try { localStorage.setItem(LS_PASSATI, v ? '1' : '0'); } catch (er) { /* quota / privacy */ } }
+
   A.view = {
     tab: 'agenda',
-    agendaVista: 'mese', agendaGiorno: U.oggi(), agendaPassati: false, agendaCat: 'tutti', agendaSub: [], /* Rev. 12: agendaSub = sottocategorie di Lavoro selezionate (multi-selezione, [] = tutte) */ /* all'apertura l'Agenda mostra il MESE (oggi selezionato) */
+    agendaVista: 'mese', agendaGiorno: U.oggi(), agendaPassati: leggiPassati(), agendaCat: 'tutti', agendaSub: [], /* Rev. 12: agendaSub = sottocategorie di Lavoro selezionate (multi-selezione, [] = tutte) */ /* all'apertura l'Agenda mostra il MESE (oggi selezionato) */
     todoCat: 'tutti', todoSub: 'tutti', todoFatti: false, todoVista: 'lista', /* Rev. 10: Da fare apre su "Lista (Scadenza)"; Rev. 11: todoSub = sotto-filtro di Lavoro */
     contSub: 'spese', contStato: 'tutti', /* Rev. 10: Conti apre su "Spese fatte" */
     speseMese: U.meseCorrente(),
@@ -25,7 +31,8 @@
       case 'agenda':
         if (!t(f.titolo)) return { errore: 'Inserisci il titolo' };
         if (!f.data) return { errore: 'Inserisci la data' };
-        return { dati: { titolo: t(f.titolo), cat: f.cat, sottocategoria: sub(f), data: f.data, oraInizio: f.oraInizio || '', oraFine: f.oraFine || '', luogo: t(f.luogo), note: t(f.note), provvisorio: f.provvisorio === '1' } };
+        /* Rev. 13: creaTodo = spunta "Aggiungi anche in Da fare" (non e' un campo dell'impegno: i campi linked_id/source restano quelli gia' salvati) */
+        return { dati: { titolo: t(f.titolo), cat: f.cat, sottocategoria: sub(f), data: f.data, oraInizio: f.oraInizio || '', oraFine: f.oraFine || '', luogo: t(f.luogo), note: t(f.note), provvisorio: f.provvisorio === '1' }, creaTodo: f.creaTodo === '1' };
       case 'todo':
         if (!t(f.titolo)) return { errore: 'Inserisci la descrizione' };
         return { dati: { titolo: t(f.titolo), cat: f.cat, sottocategoria: sub(f), tipo: f.tipo, urgenza: f.urgenza, scadenza: f.scadenza || '', note: t(f.note) } };
@@ -52,6 +59,7 @@
     var base = item ? JSON.parse(JSON.stringify(item)) : (prefill || null);
     if (duplica && base) {
       delete base.id; delete base.creato;
+      delete base.linked_id; delete base.source; /* Rev. 13: la copia NON eredita il collegamento (una nuova scadenza genera un nuovo promemoria) */
       /* Rev. 09: Duplica impegno propone il giorno SUCCESSIVO (+1); U.addDays usa Date locale, quindi 2026-12-31 -> 2027-01-01 senza slittamenti UTC */
       if (coll === 'agenda') base.data = U.addDays(base.data, 1);
       if (coll === 'spese' || coll === 'ore') base.data = U.oggi();
@@ -65,12 +73,19 @@
       onSalva: function (body) {
         var r = leggi(coll, body.querySelector('form'));
         if (r.errore) { UI.toast(r.errore); return false; }
-        if (modifica) S.update(coll, item.id, r.dati);
-        else {
-          if (coll === 'todo') r.dati.fatto = false;
-          S.add(coll, r.dati);
-        }
-        UI.toast(modifica ? 'Modifica salvata' : 'Aggiunto');
+        /* Rev. 13: salvataggio + collegamento Agenda <-> Da fare in un'unica transazione (un render, un salvataggio GitHub) */
+        var extra = '';
+        S.transazione(function () {
+          var prev = modifica ? JSON.parse(JSON.stringify(item)) : null, salvato;
+          if (modifica) salvato = S.update(coll, item.id, r.dati);
+          else {
+            if (coll === 'todo') r.dati.fatto = false;
+            salvato = S.add(coll, r.dati);
+          }
+          if (coll === 'agenda' && A.Link.dopoAgenda(salvato, prev, r.creaTodo)) extra = ' · aggiunto anche in Da fare';
+          else if (coll === 'todo' && A.Link.dopoTodo(salvato)) extra = ' · scadenza aggiunta in Agenda';
+        });
+        UI.toast((modifica ? 'Modifica salvata' : 'Aggiunto') + extra);
       },
       onElimina: modifica ? function () { elimina(coll, id); } : null
     });
@@ -215,7 +230,7 @@
         v.agendaVista = val;
         if (val !== 'elenco') v.agendaGiorno = U.oggi(); /* Rev. 04: all'apertura si seleziona oggi */
         UI.render(); break;
-      case 'agenda-passati': v.agendaPassati = !v.agendaPassati; UI.render(); break;
+      case 'agenda-passati': v.agendaPassati = !v.agendaPassati; salvaPassati(v.agendaPassati); UI.render(); break; /* Rev. 13: casella "Mostra trascorsi", ricordata sul dispositivo */
       case 'ag-giorno': v.agendaGiorno = val; UI.render(); mostraDettaglioGiorno(); break;
       case 'ag-oggi': v.agendaGiorno = U.oggi(); UI.render(); break;
       case 'ag-prev': spostaAgenda(-1); break;

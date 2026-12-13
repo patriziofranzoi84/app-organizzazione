@@ -1,13 +1,14 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
+   Rev. 13: collegamento Agenda <-> Da fare (campi linked_id / source), S.transazione, riparazione dei collegamenti in normalizza().
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 12',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12",
+    VERSIONE: 'Rev. 13',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
@@ -295,6 +296,24 @@
       });
       senza.forEach(function (x, i) { x.ordine = 1e6 + i; });
       rinumera(v.todo);
+      /* Rev. 13: collegamenti Agenda <-> Da fare. Un collegamento vale solo se e' RECIPROCO (agenda.linked_id = todo.id e todo.linked_id = agenda.id).
+         Dati scaricati da GitHub / ripristinati da backup passano da qui: link orfani o doppi vengono ripuliti, quelli a meta' vengono completati (nessun duplicato). */
+      var tById = {}, aById = {};
+      v.todo.forEach(function (t) { if (t && t.id) tById[t.id] = t; });
+      v.agenda.forEach(function (a) { if (a && a.id) aById[a.id] = a; });
+      v.agenda.forEach(function (a) {
+        if (!a || !a.linked_id) return;
+        var t = tById[a.linked_id];
+        if (!t || (t.linked_id && t.linked_id !== a.id)) { delete a.linked_id; delete a.source; return; }
+        t.linked_id = a.id;
+        t.source = a.source === 'todo' ? 'todo' : 'agenda';
+        a.source = t.source;
+      });
+      v.todo.forEach(function (t) {
+        if (!t || !t.linked_id) return;
+        var a = aById[t.linked_id];
+        if (!a || a.linked_id !== t.id) { delete t.linked_id; delete t.source; }
+      });
       return v;
     },
     init: function () {
@@ -350,10 +369,22 @@
       return o;
     },
     remove: function (coll, id) {
+      /* Rev. 13: eliminare una voce collegata NON elimina l'altra (storico): il partner resta, semplicemente senza collegamento */
+      if (coll === 'agenda' || coll === 'todo') {
+        var me = S.get(coll, id), p = me && me.linked_id ? S.get(coll === 'agenda' ? 'todo' : 'agenda', me.linked_id) : null;
+        if (p && p.linked_id === id) { delete p.linked_id; delete p.source; }
+      }
       S.db[coll] = S.db[coll].filter(function (x) { return x.id !== id; });
       S._cambiato();
     },
+    /* Rev. 13: raggruppa piu' modifiche in un'unica notifica / salvataggio (un solo render, un solo salvataggio GitHub) */
+    transazione: function (fn) {
+      S._tx = (S._tx || 0) + 1;
+      try { fn(); } finally { S._tx--; }
+      if (!S._tx && S._txSporco) { S._txSporco = false; S._cambiato(); }
+    },
     _cambiato: function () {
+      if (S._tx) { S._txSporco = true; return; }
       rinumera(S.db.todo); /* Rev. 10: numeri di priorita' sempre 1..N dopo ogni modifica (nuova, fatta, riaperta, eliminata, spostata) */
       S.db.meta.aggiornato = new Date().toISOString();
       S.persisti();

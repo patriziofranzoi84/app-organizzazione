@@ -1,7 +1,8 @@
 /* todo.js - Scheda "Da fare": Lista (Scadenza) / Cronoprogramma, priorita' numerata e riordino con trascinamento
    (touch: touchstart/touchmove/touchend sulla maniglia; mouse: HTML5 Drag & Drop).
    Rev. 11: card compatte su 3 righe, colonna sinistra = numero + maniglia (frecce rimosse), sotto-filtro sottocategorie di Lavoro.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
+   Rev. 13: icona 📅 sulle attività collegate all'Agenda (nella riga 2, nessuna riga in più: card sempre su 3 righe).
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -47,6 +48,7 @@
       '<div class="td-r1"><span class="td-tit" title="' + e(x.titolo) + '">' + e(x.titolo) + '</span>' + UI.badgeSm(x.cat, x.sottocategoria) + '</div>' +
       '<div class="td-r2">' + scad + '<span class="dot" style="--c:' + u.colore + '" title="Urgenza ' + u.nome + '"></span>' +
       '<span class="td-tipo" title="' + e(t.nome) + '">' + t.icona + '</span>' +
+      (x.linked_id ? '<span class="td-tipo" title="Collegata all\'Agenda">📅</span>' : '') +
       (x.note ? '<span class="td-nota">' + e(x.note) + '</span>' : '') + '</div>' +
       '<div class="td-acts">' +
       '<button class="btn small primary" data-action="todo-toggle" data-id="' + x.id + '">✔ Fatto</button>' +
