@@ -1,7 +1,7 @@
 /* todo.js - Scheda "Da fare": Lista (Scadenza) / Cronoprogramma, priorita' numerata e riordino con trascinamento
    (touch: touchstart/touchmove/touchend sulla maniglia; mouse: HTML5 Drag & Drop).
    Rev. 11: card compatte su 3 righe, colonna sinistra = numero + maniglia (frecce rimosse), sotto-filtro sottocategorie di Lavoro.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -29,8 +29,8 @@
 
   /* ---------- Parti comuni: colonna sinistra = numero di priorita' (in alto) + maniglia di trascinamento (sotto) ---------- */
   function lato(x) {
-    var c = A.catById(x.cat);
-    return '<div class="td-side">' +
+    var c = A.stile(x.cat, x.sottocategoria); /* Rev. 12: numero nel colore della sottocategoria (Lavoro) */
+    return '<div class="td-side" style="--c:' + c.colore + '">' +
       '<span class="td-num' + (c.chiaro ? ' amber' : '') + '" title="Priorita">' + x.ordine + '</span>' +
       '<button type="button" class="td-grip" aria-label="Trascina per riordinare" title="Trascina per riordinare">≡</button></div>';
   }
@@ -38,7 +38,7 @@
   /* ---------- Vista 1: Lista (Scadenza) - card su 3 righe ---------- */
   /* Riga 1: titolo + badge categoria (con sottocategoria) | Riga 2: scadenza, urgenza, tipo, nota breve | Riga 3: azioni */
   function cardLista(x) {
-    var c = A.catById(x.cat), t = A.byId(A.TODO_TIPI, x.tipo), u = A.byId(A.URGENZE, x.urgenza);
+    var c = A.stile(x.cat, x.sottocategoria), t = A.byId(A.TODO_TIPI, x.tipo), u = A.byId(A.URGENZE, x.urgenza);
     var st = UI.statoScadenza(x);
     var scad = x.scadenza ? '<span class="td-scad ' + (st === 'scaduto' ? 'err-txt' : st === 'oggi' ? 'warn-txt' : '') + '">⏰ ' +
       U.fmtDataBreve(x.scadenza) + (st === 'scaduto' ? ' SCADUTO' : st === 'oggi' ? ' OGGI' : '') + '</span>' : '<span class="td-scad td-nos">senza scadenza</span>';
@@ -57,7 +57,7 @@
   }
 
   function cardFatta(x) {
-    var c = A.catById(x.cat), t = A.byId(A.TODO_TIPI, x.tipo);
+    var c = A.stile(x.cat, x.sottocategoria), t = A.byId(A.TODO_TIPI, x.tipo);
     return '<div class="card done" style="--c:' + c.colore + '"><div class="card-top">' +
       '<div style="flex:1;min-width:0"><div class="card-title"><s>' + e(x.titolo) + '</s></div>' +
       '<div class="card-sub">' + t.icona + ' ' + e(t.nome) + '</div>' +
@@ -76,7 +76,7 @@
       '<span>' + e(U.fmtDataBreve(U.addDays(U.oggi(), T)).slice(0, 5)) + '</span></div>';
     h += '<div class="td-list" id="td-list">';
     vis.forEach(function (x) {
-      var c = A.catById(x.cat), g = x.scadenza ? giorniA(x.scadenza) : null, barra, etich, cls = '';
+      var c = A.stile(x.cat, x.sottocategoria), g = x.scadenza ? giorniA(x.scadenza) : null, barra, etich, cls = '';
       if (g == null) { barra = '<span class="tl-none">senza scadenza</span>'; etich = 'senza scadenza'; }
       else if (g < 0) { barra = '<span class="tl-bar late" style="width:6%"></span>'; etich = '⏰ ' + U.fmtDataBreve(x.scadenza).slice(0, 5) + ' · ' + testoGiorni(g); cls = 'err-txt'; }
       else {
@@ -107,12 +107,7 @@
       '<button data-action="todo-vista" data-val="crono" class="' + (v.todoVista === 'crono' ? 'active' : '') + '">Cronoprogramma</button></div>';
     h += UI.chipsCategorie('todo-cat', v.todoCat, true);
     /* Rev. 11: cliccando "Lavoro" compare il sotto-filtro rapido con le 8 sottocategorie */
-    if (v.todoCat === 'lavoro') {
-      h += '<div class="chips sub-chips">' + UI.chip('todo-sub', 'data-val="tutti"', 'Tutte', v.todoSub === 'tutti', '#2563eb') +
-        A.SOTTOCAT_LAVORO.map(function (s) {
-          return UI.chip('todo-sub', 'data-val="' + s.id + '"', e(s.nome), v.todoSub === s.id, '#2563eb');
-        }).join('') + '</div>';
-    }
+    if (v.todoCat === 'lavoro') h += UI.chipsSub('todo-sub', v.todoSub === 'tutti' ? [] : [v.todoSub]);
     h += '<div class="note">' + vis.length + ' da fare' + (fatte.length ? ' · ' + fatte.length + ' completate' : '') +
       ' · numero = priorità (1 = più urgente): trascina ≡ per riordinare</div>';
 

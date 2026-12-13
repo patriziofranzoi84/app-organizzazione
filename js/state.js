@@ -1,13 +1,13 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 11',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11",
+    VERSIONE: 'Rev. 12',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
@@ -26,18 +26,20 @@
     { id: 'mediche',      nome: 'Mediche',      colore: '#dc2626', icona: '🩺' }, /* rosso */
     { id: 'ripetizioni',  nome: 'Ripetizioni',  colore: '#64748b', icona: '📚' }, /* grigio ardesia */
     { id: 'svago',        nome: 'Svago/media',  colore: '#9333ea', icona: '🎬' }, /* viola */
-    { id: 'ads',          nome: 'ADS',          colore: '#f97316', icona: '📣' }  /* arancione (unico colore libero ben distinguibile) */
+    { id: 'ads',          nome: 'ADS',          colore: '#0f766e', icona: '📣' }  /* petrolio (Rev. 12: l'arancione e' ora di Multites) */
   ];
-  /* Rev. 11: sottocategorie di "Lavoro", in quest'ordine (campo "sottocategoria" nei record) */
+  /* Rev. 11: sottocategorie di "Lavoro", in quest'ordine (campo "sottocategoria" nei record)
+     Rev. 12: ogni sottocategoria ha il suo colore (chiaro:true = testo SCURO sopra). Un elemento Lavoro con sottocategoria usa QUESTO colore
+     (badge, bordo card, campiture calendario); senza sottocategoria usa il blu di "Lavoro". */
   App.SOTTOCAT_LAVORO = [
-    { id: 'preventivo',  nome: 'Preventivo' },
-    { id: 'contabilita', nome: 'Contabilità' },
-    { id: 'fattura',     nome: 'Fattura' },
-    { id: 'massignan',   nome: 'Massignan' },
-    { id: 'sopralluogo', nome: 'Sopralluogo' },
-    { id: 'riunione',    nome: 'Riunione' },
-    { id: 'verbale',     nome: 'Verbale' },
-    { id: 'multites',    nome: 'Multites' }
+    { id: 'preventivo',  nome: 'Preventivo',  colore: '#eab308', chiaro: true }, /* giallo */
+    { id: 'contabilita', nome: 'Contabilità', colore: '#0284c7' },               /* azzurro */
+    { id: 'fattura',     nome: 'Fattura',     colore: '#16a34a' },               /* verde */
+    { id: 'massignan',   nome: 'Massignan',   colore: '#06b6d4', chiaro: true }, /* ciano */
+    { id: 'sopralluogo', nome: 'Sopralluogo', colore: '#dc2626' },               /* rosso */
+    { id: 'riunione',    nome: 'Riunione',    colore: '#9333ea' },               /* viola */
+    { id: 'verbale',     nome: 'Verbale',     colore: '#db2777' },               /* magenta */
+    { id: 'multites',    nome: 'Multites',    colore: '#ea580c' }                /* arancione */
   ];
   /* colore delle ORE (scheda Ore Massignan): era il colore della ex categoria Massignan */
   App.COLORE_ORE = '#854d0e';
@@ -94,6 +96,13 @@
   App.etichettaCat = function (catId, subId) {
     var c = App.catById(catId), s = c.id === 'lavoro' ? App.subById(subId) : null;
     return c.nome + (s ? ' · ' + s.nome : '');
+  };
+  /* Rev. 12: colore effettivo di un elemento = colore della sottocategoria (se Lavoro + sottocategoria) altrimenti della categoria.
+     UNICO punto da usare per badge, bordi card e campiture calendario. */
+  App.stile = function (catId, subId) {
+    var c = App.catById(catId), s = c.id === 'lavoro' ? App.subById(subId) : null;
+    var o = s || c;
+    return { colore: o.colore, chiaro: !!o.chiaro, icona: c.icona, nome: App.etichettaCat(catId, subId) };
   };
   App.byId = function (lista, id) {
     return lista.find(function (x) { return x.id === id; }) || lista[0];

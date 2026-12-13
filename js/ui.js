@@ -1,5 +1,5 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -16,14 +16,15 @@
   };
 
   /* ---------- Elementi base ---------- */
+  /* Rev. 12: colore badge = colore sottocategoria (Lavoro + sottocategoria) altrimenti colore categoria, via App.stile() */
   UI.badge = function (catId, subId) {
-    var c = A.catById(catId);
-    return '<span class="badge' + (c.chiaro ? ' amber' : '') + '" style="--c:' + c.colore + '">' + c.icona + ' ' + e(A.etichettaCat(catId, subId)) + '</span>';
+    var s = A.stile(catId, subId);
+    return '<span class="badge' + (s.chiaro ? ' amber' : '') + '" style="--c:' + s.colore + '">' + s.icona + ' ' + e(s.nome) + '</span>';
   };
   /* Rev. 11: badge compatto per le card "Da fare" (una riga, testo che si accorcia con ...) */
   UI.badgeSm = function (catId, subId) {
-    var c = A.catById(catId);
-    return '<span class="badge sm' + (c.chiaro ? ' amber' : '') + '" style="--c:' + c.colore + '" title="' + e(A.etichettaCat(catId, subId)) + '">' + e(A.etichettaCat(catId, subId)) + '</span>';
+    var s = A.stile(catId, subId);
+    return '<span class="badge sm' + (s.chiaro ? ' amber' : '') + '" style="--c:' + s.colore + '" title="' + e(s.nome) + '">' + e(s.nome) + '</span>';
   };
 
   UI.chip = function (azione, attrs, testo, attivo, colore, amber) {
@@ -38,6 +39,16 @@
       var c = A.catById(id);
       /* Rev. 05: solo il nome (il colore e' nel bordino) per stare su max 2 righe */
       h += UI.chip(azione, 'data-val="' + c.id + '"', e(c.nome), corrente === c.id, c.colore, !!c.chiaro);
+    });
+    return h + '</div>';
+  };
+
+  /* Rev. 12: chip delle 8 sottocategorie di Lavoro, ognuna col proprio colore, in griglia compatta (stessa dei filtri categoria).
+     selez = array degli id attivi ([] = "Tutte"). Agenda: multi-selezione; Da fare: un solo valore. */
+  UI.chipsSub = function (azione, selez) {
+    var h = '<div class="chips cat-chips sub-chips">' + UI.chip(azione, 'data-val="tutti"', 'Tutte', !selez.length, '#2563eb');
+    A.SOTTOCAT_LAVORO.forEach(function (s) {
+      h += UI.chip(azione, 'data-val="' + s.id + '"', e(s.nome), selez.indexOf(s.id) >= 0, s.colore, !!s.chiaro);
     });
     return h + '</div>';
   };
@@ -272,18 +283,26 @@
       return '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + c.icona + ' ' + e(c.nome) + '</option>';
     }).join('');
   }
-  /* Rev. 11: sottocategoria di Lavoro (campo visibile solo se la categoria e' Lavoro; l'etichetta del menu e' sempre "nessuna" + 8 voci nell'ordine richiesto) */
+  /* Rev. 11: sottocategoria di Lavoro (campo visibile solo se la categoria e' Lavoro). Rev. 12: ogni voce ha il suo colore (pallino nel menu + campione accanto all'etichetta) */
   function campoSub(it) {
     var l = A.CAT_LEGACY[it.cat], cat = l ? l.cat : (it.cat || CAT_DEF), sub = it.sottocategoria || (l && l.sub) || '';
-    return '<div class="field sub-wrap"' + (cat === 'lavoro' ? '' : ' hidden') + '><label>Sottocategoria (Lavoro)</label>' +
-      '<select name="sottocategoria"><option value="">— nessuna —</option>' + A.SOTTOCAT_LAVORO.map(function (s) {
-        return '<option value="' + s.id + '"' + (s.id === sub ? ' selected' : '') + '>' + e(s.nome) + '</option>';
+    var cur = A.subById(sub);
+    return '<div class="field sub-wrap"' + (cat === 'lavoro' ? '' : ' hidden') + '><label>Sottocategoria (Lavoro) <i class="sub-sw" style="background:' + (cur ? cur.colore : 'transparent') + '"></i></label>' +
+      '<select name="sottocategoria"><option value="" data-c="">— nessuna —</option>' + A.SOTTOCAT_LAVORO.map(function (s) {
+        return '<option value="' + s.id + '" data-c="' + s.colore + '" style="color:' + s.colore + '"' + (s.id === sub ? ' selected' : '') + '>● ' + e(s.nome) + '</option>';
       }).join('') + '</select></div>';
   }
-  /* mostra / nasconde la sottocategoria quando cambia la categoria (vale anche per il modulo rapido delle spese) */
+  /* mostra / nasconde la sottocategoria quando cambia la categoria (vale anche per il modulo rapido delle spese);
+     aggiorna il campione colore quando cambia la sottocategoria */
   document.addEventListener('change', function (ev) {
     var t = ev.target;
-    if (!t || t.name !== 'cat' || !t.form) return;
+    if (!t || !t.form) return;
+    if (t.name === 'sottocategoria') {
+      var sw = t.form.querySelector('.sub-sw'), o = t.options[t.selectedIndex];
+      if (sw) sw.style.background = (o && o.getAttribute('data-c')) || 'transparent';
+      return;
+    }
+    if (t.name !== 'cat') return;
     var w = t.form.querySelector('.sub-wrap');
     if (w) w.hidden = t.value !== 'lavoro';
   });
@@ -446,7 +465,7 @@
     }).join('') + '</div>';
 
     lista.forEach(function (x) {
-      var c = A.catById(x.cat);
+      var c = A.stile(x.cat, x.sottocategoria);
       h += '<div class="card" style="--c:' + c.colore + '"><div class="card-top"><div><div class="card-title">' + e(x.causale) + '</div>' +
         '<div class="card-sub">' + U.fmtDataBreve(x.data) + ' · ' + e(x.metodo || '') + (x.commessa ? ' · ' + e(x.commessa) : '') + '</div></div>' +
         '<div class="card-time">' + U.fmtEuro(x.importo) + '</div></div>' +
@@ -533,7 +552,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 11</b>: categorie ristrutturate: <b>Lavori</b> diventa <b>Lavoro</b> con 8 sottocategorie (Preventivo, Contabilità, Fattura, Massignan, Sopralluogo, Riunione, Verbale, Multites; sotto-filtro rapido in "Da fare"); Sopralluoghi, Multites e Massignan non sono più categorie principali (i dati esistenti passano automaticamente a Lavoro + sottocategoria); nuova categoria <b>ADS</b>; card "Da fare" compatte su 3 righe con numero di priorità e maniglia ≡ a sinistra (frecce ▲ ▼ rimosse).</li>' +
+      '<ul><li><b>Rev. 12</b>: ogni sottocategoria di Lavoro ha il suo colore (Preventivo giallo, Fattura verde, Contabilità azzurro, Sopralluogo rosso, Riunione viola, Multites arancione, Massignan ciano, Verbale magenta) usato per badge, bordo delle card e campiture di Settimana/Mese; in Agenda, cliccando "Lavoro", compaiono le 8 sottocategorie con <b>selezione multipla</b> (più sottocategorie insieme, valida in Elenco, Settimana e Mese); ADS passa a petrolio.</li>' +
+      '<li><b>Rev. 11</b>: categorie ristrutturate: <b>Lavori</b> diventa <b>Lavoro</b> con 8 sottocategorie (Preventivo, Contabilità, Fattura, Massignan, Sopralluogo, Riunione, Verbale, Multites; sotto-filtro rapido in "Da fare"); Sopralluoghi, Multites e Massignan non sono più categorie principali (i dati esistenti passano automaticamente a Lavoro + sottocategoria); nuova categoria <b>ADS</b>; card "Da fare" compatte su 3 righe con numero di priorità e maniglia ≡ a sinistra (frecce ▲ ▼ rimosse).</li>' +
       '<li><b>Rev. 10</b>: "Da fare" con doppia vista <b>Lista (Scadenza)</b> / <b>Cronoprogramma</b> (barre da oggi alla scadenza); priorità numerata 1, 2, 3... ricalcolata in automatico e salvata (sincronizzata su GitHub); riordino con trascinamento della maniglia ⋮⋮ (touch e mouse) o con le frecce ▲ ▼; scheda Ore prima di Conti; Conti si apre su "Spese fatte".</li>' +
       '<li><b>Rev. 09</b> (aggiornamento): nuova categoria <b>Mediche</b> in rosso; Famiglia rosa; Multites arancione; l\'Agenda si apre sulla vista Mese (oggi selezionato); negli impegni nuovo flag <b>⏳ Non ancora confermato</b>: card, popup e calendario in versione tratteggiata. Le categorie sono 9 (Tutti + 9 = 10 filtri, sempre 5 colonne x 2 righe).</li><li><b>Rev. 09</b>: "Duplica impegno" propone il giorno successivo (+1, anche a cavallo di mese/anno) con tutti i dati già compilati; menu Durata esteso fino a 8 ore (15m, 30m, 45m, 1h, poi ogni 30 minuti), con calcolo Ora inizio / Ora fine / Durata valido su tutto l\'intervallo.</li>' +
       '<li><b>Rev. 08</b>: vista Mese: tenendo premuto (circa mezzo secondo) o con doppio clic su un giorno si apre un riquadro ingrandito con tutti gli impegni, le ore impegnate, Modifica/Duplica e "+ Nuovo impegno"; si chiude toccando un altro giorno, fuori dal riquadro, con la ✕ o con Esc.</li>' +

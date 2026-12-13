@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 11 =====
+/* ===== Organizzazione & Studio - Rev. 12 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -635,6 +635,6 @@ body.td-dragging { -webkit-user-select: none; user-select: none; }
 .td-acts { display: flex; gap: .3rem; margin-top: .1rem; }
 .td-acts .btn { flex: 1 1 0; min-width: 0; height: 1.6rem; min-height: 0; padding: 0 .3rem; font-size: .75rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .td-acts .btn.primary { flex: 2 1 0; }
-.sub-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
-.sub-chips .chip { flex: 0 0 auto; padding: .15rem .5rem; font-size: .7rem; }
+.sub-chips { margin-top: .25rem; } /* Rev. 12: stessa griglia compatta 5 colonne x 2 righe dei filtri categoria (Tutte + 8 sottocategorie) */
+.sub-sw { display: inline-block; width: .75rem; height: .75rem; margin-left: .3rem; border-radius: 50%; vertical-align: -.05rem; border: 1px solid var(--border); }
 .sub-wrap[hidden] { display: none; }

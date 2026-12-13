@@ -1,12 +1,12 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
 
   A.view = {
     tab: 'agenda',
-    agendaVista: 'mese', agendaGiorno: U.oggi(), agendaPassati: false, agendaCat: 'tutti', /* all'apertura l'Agenda mostra il MESE (oggi selezionato) */
+    agendaVista: 'mese', agendaGiorno: U.oggi(), agendaPassati: false, agendaCat: 'tutti', agendaSub: [], /* Rev. 12: agendaSub = sottocategorie di Lavoro selezionate (multi-selezione, [] = tutte) */ /* all'apertura l'Agenda mostra il MESE (oggi selezionato) */
     todoCat: 'tutti', todoSub: 'tutti', todoFatti: false, todoVista: 'lista', /* Rev. 10: Da fare apre su "Lista (Scadenza)"; Rev. 11: todoSub = sotto-filtro di Lavoro */
     contSub: 'spese', contStato: 'tutti', /* Rev. 10: Conti apre su "Spese fatte" */
     speseMese: U.meseCorrente(),
@@ -221,7 +221,14 @@
       case 'ag-prev': spostaAgenda(-1); break;
       case 'ag-next': spostaAgenda(1); break;
       case 'agenda-aggiungi': apriForm('agenda', null, false, { data: val }); break;
-      case 'agenda-cat': v.agendaCat = val; UI.render(); break;
+      case 'agenda-cat': if (val !== v.agendaCat) v.agendaSub = []; v.agendaCat = val; UI.render(); break; /* cambiando categoria la fascia sottocategorie si richiude e si azzera */
+      case 'agenda-sub': /* Rev. 12: multi-selezione: tocco = attiva/disattiva; "Tutte" = nessuna selezionata */
+        if (val === 'tutti') v.agendaSub = [];
+        else {
+          var k = v.agendaSub.indexOf(val);
+          if (k >= 0) v.agendaSub.splice(k, 1); else v.agendaSub.push(val);
+        }
+        UI.render(); break;
       case 'todo-cat': v.todoCat = val; v.todoSub = 'tutti'; UI.render(); break;
       case 'todo-sub': v.todoSub = val; UI.render(); break; /* Rev. 11: sotto-filtro di Lavoro */
       case 'todo-mostra-fatti': v.todoFatti = !v.todoFatti; UI.render(); break;

@@ -1,5 +1,5 @@
 /* agenda.js - Scheda Agenda: viste Elenco / Settimana / Mese
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 12 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -14,12 +14,15 @@
     return capParole(U.dataDa(iso).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }));
   }
 
-  /* Indice data -> eventi (ordinati per ora), rispettando il filtro categoria */
+  /* Indice data -> eventi (ordinati per ora), rispettando il filtro categoria.
+     Rev. 12: con "Lavoro" attivo e una o piu' sottocategorie selezionate (A.view.agendaSub, multi-selezione) restano solo gli impegni di quelle sottocategorie;
+     nessuna selezionata = tutti gli impegni di Lavoro. Vale per Elenco, Settimana e Mese (tutte usano questo indice). */
   UI.indiceEventi = function () {
-    var cat = A.view.agendaCat, idx = {};
+    var cat = A.view.agendaCat, sub = A.view.agendaSub || [], idx = {};
     S.lista('agenda').forEach(function (x) {
       if (!x.data) return;
-      if (cat !== 'tutti' && x.cat !== cat) return;
+      if (cat !== 'tutti' && A.catById(x.cat).id !== cat) return;
+      if (cat === 'lavoro' && sub.length && sub.indexOf(x.sottocategoria || '') < 0) return;
       (idx[x.data] = idx[x.data] || []).push(x);
     });
     Object.keys(idx).forEach(function (d) {
@@ -33,7 +36,7 @@
 
   /* Card impegno compatta: orario a sinistra, titolo, badge, azioni */
   UI.cardAgenda = function (x, conData) {
-    var c = A.catById(x.cat), m = U.minuti(x.oraInizio, x.oraFine);
+    var c = A.stile(x.cat, x.sottocategoria), m = U.minuti(x.oraInizio, x.oraFine);
     var passato = x.data < U.oggi();
     var ora = x.oraInizio
       ? '<div class="ev-t1">' + x.oraInizio + '</div>' + (x.oraFine ? '<div class="ev-t2">' + x.oraFine + '</div>' : '') +
@@ -64,7 +67,7 @@
     if (!evs.length) return '';
     var vis = evs.slice(0, max), extra = evs.length - vis.length;
     return '<span class="cal-fill">' + vis.map(function (x) {
-      var col = A.catById(x.cat).colore;
+      var col = A.stile(x.cat, x.sottocategoria).colore; /* Rev. 12: colore della sottocategoria se Lavoro + sottocategoria */
       /* Rev. 09 (agg.): impegno NON confermato = campitura a righe oblique tratteggiate e bordino tratteggiato */
       var sfondo = x.provvisorio
         ? 'repeating-linear-gradient(135deg,' + hexA(col, 0.5) + ' 0,' + hexA(col, 0.5) + ' 3px,' + hexA(col, 0.1) + ' 3px,' + hexA(col, 0.1) + ' 6px)'
@@ -153,6 +156,8 @@
     }).join('') + '</div>' +
       '<button id="sync-pill" class="pill pill-off sync-mini" data-action="tab" data-tab="impostazioni" title="Stato sincronizzazione">Sync off</button></div>';
     h += UI.chipsCategorie('agenda-cat', v.agendaCat, false);
+    /* Rev. 12: cliccando "Lavoro" compare la fascia con le 8 sottocategorie (multi-selezione); si richiude scegliendo un'altra categoria */
+    if (v.agendaCat === 'lavoro') h += UI.chipsSub('agenda-sub', v.agendaSub);
 
     var idx = UI.indiceEventi();
     if (v.agendaVista === 'settimana') return h + UI.agSettimana(idx);
