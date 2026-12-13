@@ -1,16 +1,21 @@
 /* todo.js - Scheda "Da fare": Lista (Scadenza) / Cronoprogramma, priorita' numerata e riordino con trascinamento
-   (touch: touchstart/touchmove/touchend sulla maniglia; mouse: HTML5 Drag & Drop) + frecce ▲ ▼.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10 */
+   (touch: touchstart/touchmove/touchend sulla maniglia; mouse: HTML5 Drag & Drop).
+   Rev. 11: card compatte su 3 righe, colonna sinistra = numero + maniglia (frecce rimosse), sotto-filtro sottocategorie di Lavoro.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
 (function () {
   'use strict';
   window.App = window.App || {};
   var A = App, U = A.Util, S = A.State, UI = A.UI, e = U.esc;
 
   /* ---------- Dati ---------- */
-  /* attivita' aperte (non fatte) filtrate per categoria, in ordine di priorita' */
+  /* attivita' aperte filtrate per categoria (e sottocategoria di Lavoro), in ordine di priorita' */
   function visibili() {
-    var c = A.view.todoCat;
-    return S.todoAperte().filter(function (x) { return c === 'tutti' || x.cat === c; });
+    var c = A.view.todoCat, s = A.view.todoSub;
+    return S.todoAperte().filter(function (x) {
+      if (c !== 'tutti' && A.catById(x.cat).id !== c) return false;
+      if (c === 'lavoro' && s !== 'tutti') return (x.sottocategoria || '') === s;
+      return true;
+    });
   }
   function giorniA(iso) {
     return Math.round((U.dataDa(iso) - U.dataDa(U.oggi())) / 86400000);
@@ -22,30 +27,33 @@
     return 'tra ' + g + ' gg';
   }
 
-  /* ---------- Parti comuni: maniglia + frecce + numero di priorita' ---------- */
-  function lato(x, i, n) {
+  /* ---------- Parti comuni: colonna sinistra = numero di priorita' (in alto) + maniglia di trascinamento (sotto) ---------- */
+  function lato(x) {
     var c = A.catById(x.cat);
-    return '<button type="button" class="td-grip" aria-label="Trascina per riordinare" title="Trascina per riordinare">⋮⋮</button>' +
-      '<div class="td-arrows">' +
-      '<button type="button" class="td-arr" data-action="todo-su" data-id="' + x.id + '" aria-label="Piu urgente"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+    return '<div class="td-side">' +
       '<span class="td-num' + (c.chiaro ? ' amber' : '') + '" title="Priorita">' + x.ordine + '</span>' +
-      '<button type="button" class="td-arr" data-action="todo-giu" data-id="' + x.id + '" aria-label="Meno urgente"' + (i === n - 1 ? ' disabled' : '') + '>▼</button></div>';
+      '<button type="button" class="td-grip" aria-label="Trascina per riordinare" title="Trascina per riordinare">≡</button></div>';
   }
 
-  /* ---------- Vista 1: Lista (Scadenza) ---------- */
-  function cardLista(x, i, n) {
+  /* ---------- Vista 1: Lista (Scadenza) - card su 3 righe ---------- */
+  /* Riga 1: titolo + badge categoria (con sottocategoria) | Riga 2: scadenza, urgenza, tipo, nota breve | Riga 3: azioni */
+  function cardLista(x) {
     var c = A.catById(x.cat), t = A.byId(A.TODO_TIPI, x.tipo), u = A.byId(A.URGENZE, x.urgenza);
     var st = UI.statoScadenza(x);
-    var scad = x.scadenza ? '<span class="' + (st === 'scaduto' ? 'err-txt' : st === 'oggi' ? 'warn-txt' : 'td-scad') + '">⏰ ' +
-      U.fmtDataBreve(x.scadenza) + (st === 'scaduto' ? ' – SCADUTO' : st === 'oggi' ? ' – OGGI' : '') + '</span>' : '';
-    return '<div class="card td-item ' + st + '" data-todo-id="' + x.id + '" style="--c:' + c.colore + '">' + lato(x, i, n) +
-      '<div class="td-main"><div class="card-top">' +
-      '<div style="flex:1;min-width:0"><div class="card-title">' + e(x.titolo) + '</div>' +
-      '<div class="card-sub">' + t.icona + ' ' + e(t.nome) + '</div>' +
-      (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') + '</div>' +
-      '<button class="btn small primary" data-action="todo-toggle" data-id="' + x.id + '">✔ Fatto</button></div>' +
-      '<div class="meta-row">' + UI.badge(x.cat) + '<span class="tag"><span class="dot" style="--c:' + u.colore + '"></span> ' + u.nome + '</span>' + scad + '</div>' +
-      UI.azioniCard('todo', x.id) + '</div></div>';
+    var scad = x.scadenza ? '<span class="td-scad ' + (st === 'scaduto' ? 'err-txt' : st === 'oggi' ? 'warn-txt' : '') + '">⏰ ' +
+      U.fmtDataBreve(x.scadenza) + (st === 'scaduto' ? ' SCADUTO' : st === 'oggi' ? ' OGGI' : '') + '</span>' : '<span class="td-scad td-nos">senza scadenza</span>';
+    return '<div class="card td-item td-lista ' + st + '" data-todo-id="' + x.id + '" style="--c:' + c.colore + '">' + lato(x) +
+      '<div class="td-main">' +
+      '<div class="td-r1"><span class="td-tit" title="' + e(x.titolo) + '">' + e(x.titolo) + '</span>' + UI.badgeSm(x.cat, x.sottocategoria) + '</div>' +
+      '<div class="td-r2">' + scad + '<span class="dot" style="--c:' + u.colore + '" title="Urgenza ' + u.nome + '"></span>' +
+      '<span class="td-tipo" title="' + e(t.nome) + '">' + t.icona + '</span>' +
+      (x.note ? '<span class="td-nota">' + e(x.note) + '</span>' : '') + '</div>' +
+      '<div class="td-acts">' +
+      '<button class="btn small primary" data-action="todo-toggle" data-id="' + x.id + '">✔ Fatto</button>' +
+      '<button class="btn small" data-action="edit" data-coll="todo" data-id="' + x.id + '" aria-label="Modifica" title="Modifica">✏️</button>' +
+      '<button class="btn small" data-action="dup" data-coll="todo" data-id="' + x.id + '" aria-label="Duplica" title="Duplica">⧉</button>' +
+      '<button class="btn small danger" data-action="del" data-coll="todo" data-id="' + x.id + '" aria-label="Elimina" title="Elimina">🗑</button></div>' +
+      '</div></div>';
   }
 
   function cardFatta(x) {
@@ -55,7 +63,7 @@
       '<div class="card-sub">' + t.icona + ' ' + e(t.nome) + '</div>' +
       (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') + '</div>' +
       '<button class="btn small" data-action="todo-toggle" data-id="' + x.id + '">↩︎ Riapri</button></div>' +
-      '<div class="meta-row">' + UI.badge(x.cat) + '</div>' + UI.azioniCard('todo', x.id) + '</div>';
+      '<div class="meta-row">' + UI.badge(x.cat, x.sottocategoria) + '</div>' + UI.azioniCard('todo', x.id) + '</div>';
   }
 
   /* ---------- Vista 2: Cronoprogramma (barre da oggi alla scadenza) ---------- */
@@ -67,7 +75,7 @@
     var h = '<div class="tl-axis"><span>Oggi</span><span>' + e(U.fmtDataBreve(U.addDays(U.oggi(), mezzo)).slice(0, 5)) + '</span>' +
       '<span>' + e(U.fmtDataBreve(U.addDays(U.oggi(), T)).slice(0, 5)) + '</span></div>';
     h += '<div class="td-list" id="td-list">';
-    vis.forEach(function (x, i) {
+    vis.forEach(function (x) {
       var c = A.catById(x.cat), g = x.scadenza ? giorniA(x.scadenza) : null, barra, etich, cls = '';
       if (g == null) { barra = '<span class="tl-none">senza scadenza</span>'; etich = 'senza scadenza'; }
       else if (g < 0) { barra = '<span class="tl-bar late" style="width:6%"></span>'; etich = '⏰ ' + U.fmtDataBreve(x.scadenza).slice(0, 5) + ' · ' + testoGiorni(g); cls = 'err-txt'; }
@@ -77,7 +85,7 @@
         etich = '⏰ ' + U.fmtDataBreve(x.scadenza).slice(0, 5) + ' · ' + testoGiorni(g);
         if (g === 0) cls = 'warn-txt';
       }
-      h += '<div class="card td-item tl-row" data-todo-id="' + x.id + '" style="--c:' + c.colore + '">' + lato(x, i, vis.length) +
+      h += '<div class="card td-item tl-row" data-todo-id="' + x.id + '" style="--c:' + c.colore + '">' + lato(x) +
         '<div class="td-main"><div class="tl-top">' +
         '<button type="button" class="tl-title" data-action="edit" data-coll="todo" data-id="' + x.id + '">' + e(x.titolo) + '</button>' +
         '<button type="button" class="tl-ok" data-action="todo-toggle" data-id="' + x.id + '" aria-label="Segna come fatto">✔</button></div>' +
@@ -90,32 +98,33 @@
   /* ---------- Vista scheda ---------- */
   UI.vTodo = function () {
     var v = A.view, vis = visibili();
-    var fatte = S.lista('todo').filter(function (x) { return x.fatto && (v.todoCat === 'tutti' || x.cat === v.todoCat); });
+    var fatte = S.lista('todo').filter(function (x) {
+      return x.fatto && (v.todoCat === 'tutti' || A.catById(x.cat).id === v.todoCat) &&
+        (v.todoCat !== 'lavoro' || v.todoSub === 'tutti' || (x.sottocategoria || '') === v.todoSub);
+    });
     var h = '<div class="segment td-seg">' +
       '<button data-action="todo-vista" data-val="lista" class="' + (v.todoVista === 'lista' ? 'active' : '') + '">Lista (Scadenza)</button>' +
       '<button data-action="todo-vista" data-val="crono" class="' + (v.todoVista === 'crono' ? 'active' : '') + '">Cronoprogramma</button></div>';
     h += UI.chipsCategorie('todo-cat', v.todoCat, true);
+    /* Rev. 11: cliccando "Lavoro" compare il sotto-filtro rapido con le 8 sottocategorie */
+    if (v.todoCat === 'lavoro') {
+      h += '<div class="chips sub-chips">' + UI.chip('todo-sub', 'data-val="tutti"', 'Tutte', v.todoSub === 'tutti', '#2563eb') +
+        A.SOTTOCAT_LAVORO.map(function (s) {
+          return UI.chip('todo-sub', 'data-val="' + s.id + '"', e(s.nome), v.todoSub === s.id, '#2563eb');
+        }).join('') + '</div>';
+    }
     h += '<div class="note">' + vis.length + ' da fare' + (fatte.length ? ' · ' + fatte.length + ' completate' : '') +
-      ' · il numero indica la priorita (1 = piu urgente): trascina ⋮⋮ o usa ▲ ▼</div>';
+      ' · numero = priorità (1 = più urgente): trascina ≡ per riordinare</div>';
 
     if (!vis.length) h += '<div class="empty">Niente da fare qui 🎉<br>Tocca <b>+</b> per aggiungere un\'attività.</div>';
     else if (v.todoVista === 'crono') h += righeCrono(vis);
-    else h += '<div class="td-list" id="td-list">' + vis.map(function (x, i) { return cardLista(x, i, vis.length); }).join('') + '</div>';
+    else h += '<div class="td-list" id="td-list">' + vis.map(cardLista).join('') + '</div>';
 
     if (fatte.length) {
       h += '<div class="btn-row"><button class="btn small" data-action="todo-mostra-fatti">' + (v.todoFatti ? 'Nascondi' : 'Mostra') + ' completate (' + fatte.length + ')</button></div>';
       if (v.todoFatti) fatte.forEach(function (x) { h += cardFatta(x); });
     }
     return h;
-  };
-
-  /* frecce ▲ / ▼: scambio con la voce visibile precedente / successiva */
-  UI.todoSposta = function (id, dir) {
-    var vis = visibili(), i = -1;
-    vis.forEach(function (x, k) { if (x.id === id) i = k; });
-    var j = i + dir;
-    if (i < 0 || j < 0 || j >= vis.length) return;
-    S.riordinaTodo(id, vis[j].id, dir > 0);
   };
 
   /* ---------- Trascinamento ---------- */

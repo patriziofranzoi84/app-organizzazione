@@ -1,5 +1,5 @@
 /* agenda.js - Scheda Agenda: viste Elenco / Settimana / Mese
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -44,7 +44,7 @@
       '<div class="ev-body"><div class="card-title">' + e(x.titolo) + '</div>' +
       (x.luogo ? '<div class="card-sub">📍 ' + e(x.luogo) + '</div>' : '') +
       (x.note ? '<div class="card-sub">' + e(x.note) + '</div>' : '') +
-      '<div class="meta-row">' + UI.badge(x.cat) + (x.provvisorio ? '<span class="tag tag-prov">⏳ Da confermare</span>' : '') + (conData ? '<span class="tag">' + U.fmtDataBreve(x.data) + '</span>' : '') + '</div>' +
+      '<div class="meta-row">' + UI.badge(x.cat, x.sottocategoria) + (x.provvisorio ? '<span class="tag tag-prov">⏳ Da confermare</span>' : '') + (conData ? '<span class="tag">' + U.fmtDataBreve(x.data) + '</span>' : '') + '</div>' +
       '</div>' + UI.azioniCard('agenda', x.id) + '</div>';
   };
 

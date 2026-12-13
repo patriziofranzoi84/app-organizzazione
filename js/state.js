@@ -1,13 +1,13 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 10',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10",
+    VERSIONE: 'Rev. 11',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
@@ -15,21 +15,45 @@
   /* Rev. 03: 8 categorie, in quest'ordine (menu, filtri, pallini calendario, badge)
      Rev. 07: palette rivista, nessun colore doppio. Unica fonte dei colori: ogni vista legge da qui.
      chiaro:true = colore chiaro -> testo SCURO su badge / chip attivi (contrasto); i colori scuri hanno testo bianco. */
+  /* Rev. 11: categorie principali (unica fonte per filtri, badge, bordi, menu, calendari).
+     Sopralluoghi / Multites / Massignan NON sono piu' categorie: sono sottocategorie di "Lavoro" (App.SOTTOCAT_LAVORO).
+     "Lavori" -> "Lavoro" (id 'lavoro'). Nuova categoria ADS. "Mediche" (aggiunta in Rev. 09) e' stata mantenuta.
+     chiaro:true = colore chiaro -> testo SCURO su badge / chip attivi (contrasto); i colori scuri hanno testo bianco. */
   App.CATEGORIE = [
     { id: 'personali',    nome: 'Personali',    colore: '#059669', icona: '👤' }, /* verde smeraldo */
-    { id: 'lavori',       nome: 'Lavori',       colore: '#2563eb', icona: '💼' }, /* blu reale */
-    { id: 'sopralluoghi', nome: 'Sopralluoghi', colore: '#06b6d4', icona: '📍', chiaro: true }, /* ciano vivo */
+    { id: 'lavoro',       nome: 'Lavoro',       colore: '#2563eb', icona: '💼' }, /* blu reale */
     { id: 'famiglia',     nome: 'Famiglia',     colore: '#ec4899', icona: '👪' }, /* rosa vivo */
     { id: 'mediche',      nome: 'Mediche',      colore: '#dc2626', icona: '🩺' }, /* rosso */
-    { id: 'multites',     nome: 'Multites',     colore: '#f97316', icona: '🏭' }, /* arancione */
-    { id: 'massignan',    nome: 'Massignan',    colore: '#854d0e', icona: '🏢' }, /* marrone */
     { id: 'ripetizioni',  nome: 'Ripetizioni',  colore: '#64748b', icona: '📚' }, /* grigio ardesia */
-    { id: 'svago',        nome: 'Svago/media',  colore: '#9333ea', icona: '🎬' }  /* viola */
+    { id: 'svago',        nome: 'Svago/media',  colore: '#9333ea', icona: '🎬' }, /* viola */
+    { id: 'ads',          nome: 'ADS',          colore: '#f97316', icona: '📣' }  /* arancione (unico colore libero ben distinguibile) */
   ];
-  /* Filtri rapidi della scheda "Cose da fare": Tutti + le 8 categorie */
+  /* Rev. 11: sottocategorie di "Lavoro", in quest'ordine (campo "sottocategoria" nei record) */
+  App.SOTTOCAT_LAVORO = [
+    { id: 'preventivo',  nome: 'Preventivo' },
+    { id: 'contabilita', nome: 'Contabilità' },
+    { id: 'fattura',     nome: 'Fattura' },
+    { id: 'massignan',   nome: 'Massignan' },
+    { id: 'sopralluogo', nome: 'Sopralluogo' },
+    { id: 'riunione',    nome: 'Riunione' },
+    { id: 'verbale',     nome: 'Verbale' },
+    { id: 'multites',    nome: 'Multites' }
+  ];
+  /* colore delle ORE (scheda Ore Massignan): era il colore della ex categoria Massignan */
+  App.COLORE_ORE = '#854d0e';
+  /* Filtri rapidi della scheda "Da fare": Tutti + le categorie principali */
   App.FILTRI_TODO = ['tutti'].concat(App.CATEGORIE.map(function (c) { return c.id; }));
   /* Vecchi id categoria (Rev. 01-02) -> nuovi id (migrazione dati una tantum) */
   App.CAT_MIGRAZIONE = { miei: 'lavori', sicurezza: 'lavori', famiglia: 'personali' };
+  /* Rev. 11: id categoria precedenti -> categoria attuale + eventuale sottocategoria (retrocompatibilita') */
+  App.CAT_LEGACY = {
+    lavori:       { cat: 'lavoro' },
+    miei:         { cat: 'lavoro' },
+    sicurezza:    { cat: 'lavoro' },
+    multites:     { cat: 'lavoro', sub: 'multites' },
+    massignan:    { cat: 'lavoro', sub: 'massignan' },
+    sopralluoghi: { cat: 'lavoro', sub: 'sopralluogo' }
+  };
 
   App.TODO_TIPI = [
     { id: 'generico',  nome: 'Lavoro generico',              icona: '🛠️' },
@@ -59,7 +83,17 @@
   App.METODI = ['Contanti', 'Carta', 'Bancomat', 'Bonifico', 'Satispay', 'Altro'];
 
   App.catById = function (id) {
+    var l = App.CAT_LEGACY[id]; /* Rev. 11: un vecchio id (multites, massignan...) viene letto come Lavoro */
+    if (l) id = l.cat;
     return App.CATEGORIE.find(function (c) { return c.id === id; }) || App.CATEGORIE[0];
+  };
+  App.subById = function (id) {
+    return App.SOTTOCAT_LAVORO.find(function (s) { return s.id === id; }) || null;
+  };
+  /* "Lavoro · Sopralluogo" (la sottocategoria vale solo per Lavoro) */
+  App.etichettaCat = function (catId, subId) {
+    var c = App.catById(catId), s = c.id === 'lavoro' ? App.subById(subId) : null;
+    return c.nome + (s ? ' · ' + s.nome : '');
   };
   App.byId = function (lista, id) {
     return lista.find(function (x) { return x.id === id; }) || lista[0];
@@ -211,7 +245,7 @@
 
     vuoto: function () {
       return {
-        meta: { app: 'Organizzazione & Studio', versione: App.Cfg.VERSIONE, autore: 'Ing. Patrizio Franzoi', aggiornato: null, catRev: 3 },
+        meta: { app: 'Organizzazione & Studio', versione: App.Cfg.VERSIONE, autore: 'Ing. Patrizio Franzoi', aggiornato: null, catRev: 4 },
         agenda: [], todo: [], contabilita: [], spese: [], ore: []
       };
     },
@@ -231,6 +265,18 @@
         });
       }
       v.meta.catRev = 3;
+      /* Rev. 11: Multites / Massignan / Sopralluoghi -> Lavoro + sottocategoria; Lavori -> Lavoro (una tantum, tutte le raccolte con categoria) */
+      if (catRev < 4) {
+        ['agenda', 'todo', 'contabilita', 'spese'].forEach(function (k) {
+          v[k].forEach(function (x) {
+            var l = x && App.CAT_LEGACY[x.cat];
+            if (!l) return;
+            x.cat = l.cat;
+            if (l.sub && !x.sottocategoria) x.sottocategoria = l.sub;
+          });
+        });
+      }
+      v.meta.catRev = 4;
       /* Rev. 10: attivita' senza priorita' (dati precedenti) -> messe in coda per scadenza e urgenza, poi numerate 1..N */
       var senza = v.todo.filter(function (x) { return x && !x.fatto && !x.ordine; });
       senza.sort(function (a, b) {

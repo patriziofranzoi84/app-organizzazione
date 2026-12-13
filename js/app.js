@@ -1,5 +1,5 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 10 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 11 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
@@ -7,7 +7,7 @@
   A.view = {
     tab: 'agenda',
     agendaVista: 'mese', agendaGiorno: U.oggi(), agendaPassati: false, agendaCat: 'tutti', /* all'apertura l'Agenda mostra il MESE (oggi selezionato) */
-    todoCat: 'tutti', todoFatti: false, todoVista: 'lista', /* Rev. 10: Da fare apre su "Lista (Scadenza)" */
+    todoCat: 'tutti', todoSub: 'tutti', todoFatti: false, todoVista: 'lista', /* Rev. 10: Da fare apre su "Lista (Scadenza)"; Rev. 11: todoSub = sotto-filtro di Lavoro */
     contSub: 'spese', contStato: 'tutti', /* Rev. 10: Conti apre su "Spese fatte" */
     speseMese: U.meseCorrente(),
     oreMese: U.meseCorrente()
@@ -16,6 +16,8 @@
   var NOMI = { agenda: 'impegno', todo: 'attività', contabilita: 'voce contabile', spese: 'spesa', ore: 'registrazione ore' };
 
   /* ---------- Lettura e validazione form ---------- */
+  /* Rev. 11: la sottocategoria vale solo per la categoria Lavoro */
+  function sub(f) { return f.cat === 'lavoro' ? (f.sottocategoria || '') : ''; }
   function leggi(coll, form) {
     var f = Object.fromEntries(new FormData(form).entries());
     function t(s) { return (s || '').trim(); }
@@ -23,19 +25,19 @@
       case 'agenda':
         if (!t(f.titolo)) return { errore: 'Inserisci il titolo' };
         if (!f.data) return { errore: 'Inserisci la data' };
-        return { dati: { titolo: t(f.titolo), cat: f.cat, data: f.data, oraInizio: f.oraInizio || '', oraFine: f.oraFine || '', luogo: t(f.luogo), note: t(f.note), provvisorio: f.provvisorio === '1' } };
+        return { dati: { titolo: t(f.titolo), cat: f.cat, sottocategoria: sub(f), data: f.data, oraInizio: f.oraInizio || '', oraFine: f.oraFine || '', luogo: t(f.luogo), note: t(f.note), provvisorio: f.provvisorio === '1' } };
       case 'todo':
         if (!t(f.titolo)) return { errore: 'Inserisci la descrizione' };
-        return { dati: { titolo: t(f.titolo), cat: f.cat, tipo: f.tipo, urgenza: f.urgenza, scadenza: f.scadenza || '', note: t(f.note) } };
+        return { dati: { titolo: t(f.titolo), cat: f.cat, sottocategoria: sub(f), tipo: f.tipo, urgenza: f.urgenza, scadenza: f.scadenza || '', note: t(f.note) } };
       case 'contabilita':
         if (!t(f.cliente)) return { errore: 'Inserisci cliente / commessa' };
-        return { dati: { cliente: t(f.cliente), descrizione: t(f.descrizione), stato: f.stato, importo: U.parseImporto(f.importo), scadenza: f.scadenza || '', cat: f.cat } };
+        return { dati: { cliente: t(f.cliente), descrizione: t(f.descrizione), stato: f.stato, importo: U.parseImporto(f.importo), scadenza: f.scadenza || '', cat: f.cat, sottocategoria: sub(f) } };
       case 'spese':
         var imp = U.parseImporto(f.importo);
         if (imp <= 0) return { errore: 'Inserisci un importo' };
         if (!t(f.causale)) return { errore: 'Inserisci la causale' };
         if (!f.data) return { errore: 'Inserisci la data' };
-        return { dati: { data: f.data, importo: imp, causale: t(f.causale), cat: f.cat, metodo: f.metodo, commessa: t(f.commessa) } };
+        return { dati: { data: f.data, importo: imp, causale: t(f.causale), cat: f.cat, sottocategoria: sub(f), metodo: f.metodo, commessa: t(f.commessa) } };
       case 'ore':
         if (!f.data || !f.oraInizio || !f.oraFine) return { errore: 'Inserisci data, ora inizio e ora fine' };
         return { dati: { data: f.data, oraInizio: f.oraInizio, oraFine: f.oraFine, minuti: U.minuti(f.oraInizio, f.oraFine), commessa: t(f.commessa), descrizione: t(f.descrizione) } };
@@ -88,7 +90,7 @@
         var m = U.minuti(x.oraInizio, x.oraFine);
         var ora = x.oraInizio ? x.oraInizio + (x.oraFine ? '–' + x.oraFine : '') : 'tutto il giorno';
         return '• ' + ora + (m != null ? ' (' + U.fmtDurata(m) + ')' : '') + ' – ' + x.titolo +
-          ' [' + A.catById(x.cat).nome + ']' + (x.provvisorio ? ' ⏳ DA CONFERMARE' : '') + (x.luogo ? ' – 📍 ' + x.luogo : '') + (x.note ? '\n   ' + x.note : '');
+          ' [' + A.etichettaCat(x.cat, x.sottocategoria) + ']' + (x.provvisorio ? ' ⏳ DA CONFERMARE' : '') + (x.luogo ? ' – 📍 ' + x.luogo : '') + (x.note ? '\n   ' + x.note : '');
       });
   }
   /* Periodo -> [dal, al] */
@@ -220,12 +222,11 @@
       case 'ag-next': spostaAgenda(1); break;
       case 'agenda-aggiungi': apriForm('agenda', null, false, { data: val }); break;
       case 'agenda-cat': v.agendaCat = val; UI.render(); break;
-      case 'todo-cat': v.todoCat = val; UI.render(); break;
+      case 'todo-cat': v.todoCat = val; v.todoSub = 'tutti'; UI.render(); break;
+      case 'todo-sub': v.todoSub = val; UI.render(); break; /* Rev. 11: sotto-filtro di Lavoro */
       case 'todo-mostra-fatti': v.todoFatti = !v.todoFatti; UI.render(); break;
-      /* Rev. 10: doppia vista, frecce di priorita' (il trascinamento e' in js/todo.js) */
+      /* Rev. 10: doppia vista (il trascinamento e' in js/todo.js; Rev. 11: frecce ▲ ▼ rimosse) */
       case 'todo-vista': v.todoVista = val; UI.render(); break;
-      case 'todo-su': UI.todoSposta(id, -1); break;
-      case 'todo-giu': UI.todoSposta(id, 1); break;
       case 'conti-sub': v.contSub = val; window.scrollTo(0, 0); UI.render(); break;
       case 'conti-stato': v.contStato = val; UI.render(); break;
       case 'edit': apriForm(coll, id, false); break;

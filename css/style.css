@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 10 =====
+/* ===== Organizzazione & Studio - Rev. 11 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -578,26 +578,18 @@ body { overflow-x: clip; }
 .td-main .card-top { gap: .5rem; }
 .td-scad { font-weight: 700; color: var(--text); }
 
-/* maniglia di trascinamento: ben visibile, area di tocco alta quanto la card, niente scorrimento della pagina */
+/* Rev. 11: colonna sinistra = numero di priorita' (sopra) + maniglia ≡ (sotto); area di tocco ampia, la pagina non scorre */
+.td-side { flex: 0 0 1.9rem; width: 1.9rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .2rem; }
 .td-grip {
-  flex: 0 0 1.6rem; width: 1.6rem; padding: 0; border: 0; border-radius: .5rem;
-  background: var(--bg); color: var(--hint); font-size: 1.2rem; font-weight: 900; line-height: 1; letter-spacing: -.35em;
+  flex: 0 0 auto; width: 1.9rem; height: 1.6rem; padding: 0; border: 1px solid var(--border); border-radius: .4rem;
+  background: var(--bg); color: var(--hint); font-size: 1.3rem; font-weight: 900; line-height: 1;
   cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   display: flex; align-items: center; justify-content: center;
 }
 .td-grip:active { cursor: grabbing; color: var(--btn); }
-
-/* numero di priorita' tra le due frecce */
-.td-arrows { flex: 0 0 2rem; width: 2rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .2rem; }
-.td-arr {
-  width: 1.9rem; height: 1.4rem; padding: 0; border: 1px solid var(--border); border-radius: .4rem;
-  background: var(--bg); color: var(--text); font-size: .7rem; line-height: 1; cursor: pointer;
-}
-.td-arr:disabled { opacity: .3; cursor: default; }
-.td-arr:active:not(:disabled) { transform: scale(.92); }
 .td-num {
-  min-width: 1.75rem; height: 1.75rem; padding: 0 .25rem; border-radius: 999px; box-sizing: border-box;
-  background: var(--c, var(--btn)); color: #fff; font-weight: 800; font-size: .95rem; line-height: 1.75rem; text-align: center;
+  min-width: 1.6rem; height: 1.6rem; padding: 0 .2rem; border-radius: 999px; box-sizing: border-box;
+  background: var(--c, var(--btn)); color: #fff; font-weight: 800; font-size: .9rem; line-height: 1.6rem; text-align: center;
 }
 .td-num.amber { color: #1f1500; }
 
@@ -623,4 +615,26 @@ body.td-dragging { -webkit-user-select: none; user-select: none; }
 .tl-bar.late { background: repeating-linear-gradient(135deg, var(--err) 0, var(--err) .3rem, rgba(220, 38, 38, .5) .3rem, rgba(220, 38, 38, .5) .6rem); }
 .tl-none { position: absolute; inset: 0; border: 1px dashed var(--border); border-left: 0; border-radius: 0 .3rem .3rem 0; font-size: .6rem; line-height: .9rem; color: var(--hint); padding-left: .3rem; }
 /* asse delle date, allineato all'area delle barre (maniglia + frecce + spazi) */
-.tl-axis { display: flex; justify-content: space-between; margin: 0 .5rem .25rem 5.2rem; font-size: .7rem; font-weight: 700; color: var(--hint); }
+.tl-axis { display: flex; justify-content: space-between; margin: 0 .5rem .25rem 3.1rem; font-size: .7rem; font-weight: 700; color: var(--hint); }
+
+/* ===== Rev. 11: card "Da fare" (Lista) compatte: max 3 righe, altezza ~-25% =====
+   Riga 1 titolo + badge categoria | Riga 2 scadenza / urgenza / tipo / nota | Riga 3 azioni. Tutto in rem (segue lo zoom testo). */
+.card.td-lista { padding: .3rem .5rem; margin-bottom: .4rem; gap: .4rem; }
+.td-lista .td-main { display: flex; flex-direction: column; gap: .15rem; }
+.td-r1 { display: flex; align-items: center; gap: .4rem; min-width: 0; line-height: 1.2; }
+.td-tit { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-r1 .badge.sm { flex: 0 1 auto; max-width: 50%; margin: 0; padding: .05rem .4rem; font-size: .68rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+.td-r2 { display: flex; align-items: center; gap: .4rem; min-width: 0; font-size: .75rem; line-height: 1.2; color: var(--hint); }
+.td-r2 .td-scad { flex: 0 0 auto; white-space: nowrap; font-weight: 700; color: var(--text); }
+.td-r2 .td-scad.err-txt { color: var(--err); }
+.td-r2 .td-scad.warn-txt { color: var(--warn); }
+.td-r2 .td-nos { font-weight: 400; color: var(--hint); }
+.td-r2 .dot { flex: 0 0 auto; }
+.td-r2 .td-tipo { flex: 0 0 auto; }
+.td-r2 .td-nota { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-acts { display: flex; gap: .3rem; margin-top: .1rem; }
+.td-acts .btn { flex: 1 1 0; min-width: 0; height: 1.6rem; min-height: 0; padding: 0 .3rem; font-size: .75rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-acts .btn.primary { flex: 2 1 0; }
+.sub-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
+.sub-chips .chip { flex: 0 0 auto; padding: .15rem .5rem; font-size: .7rem; }
+.sub-wrap[hidden] { display: none; }
