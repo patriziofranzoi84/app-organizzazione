@@ -1,6 +1,6 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
    Rev. 13: collegamento Agenda <-> Da fare (js/collega.js) e filtro "Mostra trascorsi" salvato nel localStorage del dispositivo.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;

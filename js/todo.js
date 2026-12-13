@@ -2,7 +2,7 @@
    (touch: touchstart/touchmove/touchend sulla maniglia; mouse: HTML5 Drag & Drop).
    Rev. 11: card compatte su 3 righe, colonna sinistra = numero + maniglia (frecce rimosse), sotto-filtro sottocategorie di Lavoro.
    Rev. 13: icona 📅 sulle attività collegate all'Agenda (nella riga 2, nessuna riga in più: card sempre su 3 righe).
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
 (function () {
   'use strict';
   window.App = window.App || {};

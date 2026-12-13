@@ -1,14 +1,15 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
    Rev. 13: collegamento Agenda <-> Da fare (campi linked_id / source), S.transazione, riparazione dei collegamenti in normalizza().
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
+   Rev. 14: 9ª sottocategoria di Lavoro "Scadenze" (lime) e Verbale in rosa luminoso.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 13',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13",
+    VERSIONE: 'Rev. 14',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
@@ -39,8 +40,9 @@
     { id: 'massignan',   nome: 'Massignan',   colore: '#06b6d4', chiaro: true }, /* ciano */
     { id: 'sopralluogo', nome: 'Sopralluogo', colore: '#dc2626' },               /* rosso */
     { id: 'riunione',    nome: 'Riunione',    colore: '#9333ea' },               /* viola */
-    { id: 'verbale',     nome: 'Verbale',     colore: '#db2777' },               /* magenta */
-    { id: 'multites',    nome: 'Multites',    colore: '#ea580c' }                /* arancione */
+    { id: 'verbale',     nome: 'Verbale',     colore: '#f472b6', chiaro: true },              /* rosa netto e luminoso (Rev. 14: era #db2777), distinto dal viola di Riunione */
+    { id: 'multites',    nome: 'Multites',    colore: '#ea580c' },               /* arancione */
+    { id: 'scadenze',    nome: 'Scadenze',    colore: '#65a30d' }                /* Rev. 14: verde lime, distinto da Fattura #16a34a, Contabilità #0284c7 e dal blu di Lavoro #2563eb */
   ];
   /* colore delle ORE (scheda Ore Massignan): era il colore della ex categoria Massignan */
   App.COLORE_ORE = '#854d0e';

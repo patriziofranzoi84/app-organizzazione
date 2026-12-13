@@ -9,7 +9,7 @@
    * eliminare una voce non elimina l'altra (vedi State.remove); l'unica rimozione automatica e' quella del promemoria
      di scadenza (source 'todo') quando dalla riga "Da fare" si toglie la data di scadenza.
    Tutte le funzioni lavorano dentro State.transazione: un solo render e un solo salvataggio GitHub.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 13 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
 (function () {
   'use strict';
   window.App = window.App || {};
