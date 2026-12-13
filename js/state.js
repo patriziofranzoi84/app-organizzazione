@@ -1,15 +1,16 @@
 /* state.js - Modello dati, utilità, CRUD, backup locale
    Rev. 13: collegamento Agenda <-> Da fare (campi linked_id / source), S.transazione, riparazione dei collegamenti in normalizza().
    Rev. 14: 9ª sottocategoria di Lavoro "Scadenze" (lime) e Verbale in rosa luminoso.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
+   Rev. 15: campo todo.ora_scadenza (orario di scadenza facoltativo, sincronizzato con agenda.oraInizio).
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 14',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14",
+    VERSIONE: 'Rev. 15',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
@@ -310,6 +311,8 @@
         t.linked_id = a.id;
         t.source = a.source === 'todo' ? 'todo' : 'agenda';
         a.source = t.source;
+        /* Rev. 15: coppie create prima dell'orario di scadenza: la riga Da fare assume l'ora di inizio dell'evento (cosi' un salvataggio non la sovrascrive) */
+        if (t.ora_scadenza === undefined && t.scadenza) t.ora_scadenza = a.oraInizio || '';
       });
       v.todo.forEach(function (t) {
         if (!t || !t.linked_id) return;

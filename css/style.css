@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 14 =====
+/* ===== Organizzazione & Studio - Rev. 15 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -652,3 +652,9 @@ body.td-dragging { -webkit-user-select: none; user-select: none; }
 /* etichette sulle card Agenda */
 .tag-link { font-weight: 600; }
 .tag-ok { color: var(--ok, #16a34a); font-weight: 700; }
+
+/* ===== Rev. 15: modulo Da fare - Urgenza | Scadenza | Ora (opz.) sulla stessa riga (colonne in frazioni, min-width:0: nessuno scorrimento orizzontale) ===== */
+.g-scad { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, .95fr); gap: .4rem; }
+.g-scad .field { min-width: 0; }
+.g-scad .field label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-scad input, .g-scad select { min-width: 0; max-width: 100%; box-sizing: border-box; padding-left: .35rem; padding-right: .35rem; }

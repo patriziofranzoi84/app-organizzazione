@@ -2,7 +2,7 @@
    Si apre con pressione prolungata (touch, ~400ms) o doppio clic (mouse) su una casella giorno.
    Si chiude cliccando su qualsiasi altro punto (altro giorno compreso), con la ✕ o con Esc.
    Rev. 13: etichette di collegamento con "Da fare" (UI.tagLink).
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, e = U.esc;

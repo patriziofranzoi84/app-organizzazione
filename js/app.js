@@ -1,6 +1,7 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
    Rev. 13: collegamento Agenda <-> Da fare (js/collega.js) e filtro "Mostra trascorsi" salvato nel localStorage del dispositivo.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
+   Rev. 15: orario di scadenza facoltativo in Da fare (ora_scadenza), sincronizzato con l'ora di inizio dell'evento collegato.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;
@@ -35,7 +36,7 @@
         return { dati: { titolo: t(f.titolo), cat: f.cat, sottocategoria: sub(f), data: f.data, oraInizio: f.oraInizio || '', oraFine: f.oraFine || '', luogo: t(f.luogo), note: t(f.note), provvisorio: f.provvisorio === '1' }, creaTodo: f.creaTodo === '1' };
       case 'todo':
         if (!t(f.titolo)) return { errore: 'Inserisci la descrizione' };
-        return { dati: { titolo: t(f.titolo), cat: f.cat, sottocategoria: sub(f), tipo: f.tipo, urgenza: f.urgenza, scadenza: f.scadenza || '', note: t(f.note) } };
+        return { dati: { titolo: t(f.titolo), cat: f.cat, sottocategoria: sub(f), tipo: f.tipo, urgenza: f.urgenza, scadenza: f.scadenza || '', ora_scadenza: f.scadenza ? (f.ora_scadenza || '') : '', note: t(f.note) } }; /* Rev. 15: l'ora ha senso solo con una data */
       case 'contabilita':
         if (!t(f.cliente)) return { errore: 'Inserisci cliente / commessa' };
         return { dati: { cliente: t(f.cliente), descrizione: t(f.descrizione), stato: f.stato, importo: U.parseImporto(f.importo), scadenza: f.scadenza || '', cat: f.cat, sottocategoria: sub(f) } };
@@ -83,7 +84,7 @@
             salvato = S.add(coll, r.dati);
           }
           if (coll === 'agenda' && A.Link.dopoAgenda(salvato, prev, r.creaTodo)) extra = ' · aggiunto anche in Da fare';
-          else if (coll === 'todo' && A.Link.dopoTodo(salvato)) extra = ' · scadenza aggiunta in Agenda';
+          else if (coll === 'todo' && A.Link.dopoTodo(salvato, prev)) extra = ' · scadenza aggiunta in Agenda';
         });
         UI.toast((modifica ? 'Modifica salvata' : 'Aggiunto') + extra);
       },

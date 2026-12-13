@@ -1,7 +1,7 @@
 /* github.js - Lettura/scrittura file dati via API GitHub (contents API)
    Token e parametri salvati solo in localStorage.
    Rev. 13: i campi di collegamento linked_id / source viaggiano nel JSON come gli altri (nessuna modifica al meccanismo).
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
 (function () {
   'use strict';
   window.App = window.App || {};

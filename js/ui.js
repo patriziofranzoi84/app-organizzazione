@@ -1,7 +1,8 @@
 /* ui.js - Rendering delle viste, form, modali, filtri
    Rev. 13: spunta "Aggiungi anche in Da fare" / stato "Collegato a Da fare" nel modulo appuntamento.
    Rev. 14: 9 sottocategorie di Lavoro (nuova "Scadenze"); nota di versione.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
+   Rev. 15: campo "Ora (opz.)" accanto alla scadenza nel modulo Da fare.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -359,9 +360,10 @@
       h += fld('Attività', inp('titolo', 'text', it.titolo, 'required')) +
         fld('Categoria', '<select name="cat">' + optCat(catSel(it)) + '</select>') + campoSub(it) +
         fld('Tipologia', '<select name="tipo">' + optLista(A.TODO_TIPI, it.tipo || 'generico') + '</select>') +
-        '<div class="grid2">' +
+        '<div class="g-scad">' + /* Rev. 15: Urgenza | Scadenza | Ora (opz.) sulla stessa riga, colonne in frazioni (nessuno scorrimento laterale) */
         fld('Urgenza', '<select name="urgenza">' + optLista(A.URGENZE, it.urgenza || 'media') + '</select>') +
-        fld('Scadenza (facoltativa)', inp('scadenza', 'date', it.scadenza)) + '</div>' +
+        fld('Scadenza', inp('scadenza', 'date', it.scadenza)) +
+        fld('Ora (opz.)', inp('ora_scadenza', 'time', it.ora_scadenza)) + '</div>' +
         fld('Note', '<textarea name="note">' + e(it.note || '') + '</textarea>');
     } else if (coll === 'contabilita') {
       h += fld('Cliente / Commessa', inp('cliente', 'text', it.cliente, 'required')) +
@@ -557,7 +559,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 14</b>: nuova 9ª sottocategoria di Lavoro <b>Scadenze</b> (verde lime) in Agenda e Da fare (moduli, sotto-filtri, badge e campiture del calendario); <b>Verbale</b> passa a rosa luminoso, ben distinto dal viola di Riunione. I sotto-filtri (Tutte + 9) stanno in 2 righe da 5, senza scorrimento orizzontale.</li>' +
+      '<ul><li><b>Rev. 15</b>: in "Da fare" accanto alla scadenza c\'è l\'<b>Ora (opz.)</b>: compare in Lista e Cronoprogramma (es. ⏰ 15/12/2026 · 14:30) e viene sincronizzata con l\'<b>ora di inizio</b> dell\'evento collegato in Agenda (durata predefinita 30 min, oppure quella già presente); senza ora resta un promemoria senza orario. Nei due sensi: cambiando data o ora di inizio in Agenda si aggiornano scadenza e ora della riga; la spunta "Aggiungi anche in Da fare" copia data e ora di inizio.</li>' +
+      '<li><b>Rev. 14</b>: nuova 9ª sottocategoria di Lavoro <b>Scadenze</b> (verde lime) in Agenda e Da fare (moduli, sotto-filtri, badge e campiture del calendario); <b>Verbale</b> passa a rosa luminoso, ben distinto dal viola di Riunione. I sotto-filtri (Tutte + 9) stanno in 2 righe da 5, senza scorrimento orizzontale.</li>' +
       '<li><b>Rev. 13</b>: <b>Agenda ⇄ Da fare collegate</b>: nel modulo appuntamento la spunta <b>➕ Aggiungi anche in "Da fare"</b> crea la riga collegata (stessi titolo, categoria, sottocategoria e note, scadenza = data dell\'evento); una nuova attività con <b>scadenza</b> compare in automatico in Agenda (tutto il giorno, etichetta 📌 Scadenza); la <b>data</b> si sincronizza nei due sensi, tutto il resto resta indipendente. Spuntare o eliminare l\'attività NON cancella mai l\'evento in Agenda (resta a storico con ✔ Eseguita). In Agenda nuova casella <b>Mostra trascorsi</b> (Elenco: nasconde i giorni passati; Settimana/Mese: li attenua), ricordata sul dispositivo. Collegamenti salvati nel JSON (linked_id, source) e sincronizzati su GitHub.</li>' +
       '<li><b>Rev. 12</b>: ogni sottocategoria di Lavoro ha il suo colore (Preventivo giallo, Fattura verde, Contabilità azzurro, Sopralluogo rosso, Riunione viola, Multites arancione, Massignan ciano, Verbale magenta) usato per badge, bordo delle card e campiture di Settimana/Mese; in Agenda, cliccando "Lavoro", compaiono le 8 sottocategorie con <b>selezione multipla</b> (più sottocategorie insieme, valida in Elenco, Settimana e Mese); ADS passa a petrolio.</li>' +
       '<li><b>Rev. 11</b>: categorie ristrutturate: <b>Lavori</b> diventa <b>Lavoro</b> con 8 sottocategorie (Preventivo, Contabilità, Fattura, Massignan, Sopralluogo, Riunione, Verbale, Multites; sotto-filtro rapido in "Da fare"); Sopralluoghi, Multites e Massignan non sono più categorie principali (i dati esistenti passano automaticamente a Lavoro + sottocategoria); nuova categoria <b>ADS</b>; card "Da fare" compatte su 3 righe con numero di priorità e maniglia ≡ a sinistra (frecce ▲ ▼ rimosse).</li>' +

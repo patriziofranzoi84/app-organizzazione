@@ -2,7 +2,8 @@
    (touch: touchstart/touchmove/touchend sulla maniglia; mouse: HTML5 Drag & Drop).
    Rev. 11: card compatte su 3 righe, colonna sinistra = numero + maniglia (frecce rimosse), sotto-filtro sottocategorie di Lavoro.
    Rev. 13: icona 📅 sulle attività collegate all'Agenda (nella riga 2, nessuna riga in più: card sempre su 3 righe).
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 14 */
+   Rev. 15: orario di scadenza (ora_scadenza) accanto alla data in Lista e Cronoprogramma.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
 (function () {
   'use strict';
   window.App = window.App || {};
@@ -42,7 +43,7 @@
     var c = A.stile(x.cat, x.sottocategoria), t = A.byId(A.TODO_TIPI, x.tipo), u = A.byId(A.URGENZE, x.urgenza);
     var st = UI.statoScadenza(x);
     var scad = x.scadenza ? '<span class="td-scad ' + (st === 'scaduto' ? 'err-txt' : st === 'oggi' ? 'warn-txt' : '') + '">⏰ ' +
-      U.fmtDataBreve(x.scadenza) + (st === 'scaduto' ? ' SCADUTO' : st === 'oggi' ? ' OGGI' : '') + '</span>' : '<span class="td-scad td-nos">senza scadenza</span>';
+      U.fmtDataBreve(x.scadenza) + (x.ora_scadenza ? ' · ' + e(x.ora_scadenza) : '') + (st === 'scaduto' ? ' SCADUTO' : st === 'oggi' ? ' OGGI' : '') + '</span>' : '<span class="td-scad td-nos">senza scadenza</span>';
     return '<div class="card td-item td-lista ' + st + '" data-todo-id="' + x.id + '" style="--c:' + c.colore + '">' + lato(x) +
       '<div class="td-main">' +
       '<div class="td-r1"><span class="td-tit" title="' + e(x.titolo) + '">' + e(x.titolo) + '</span>' + UI.badgeSm(x.cat, x.sottocategoria) + '</div>' +
@@ -80,11 +81,11 @@
     vis.forEach(function (x) {
       var c = A.stile(x.cat, x.sottocategoria), g = x.scadenza ? giorniA(x.scadenza) : null, barra, etich, cls = '';
       if (g == null) { barra = '<span class="tl-none">senza scadenza</span>'; etich = 'senza scadenza'; }
-      else if (g < 0) { barra = '<span class="tl-bar late" style="width:6%"></span>'; etich = '⏰ ' + U.fmtDataBreve(x.scadenza).slice(0, 5) + ' · ' + testoGiorni(g); cls = 'err-txt'; }
+      else if (g < 0) { barra = '<span class="tl-bar late" style="width:6%"></span>'; etich = '⏰ ' + U.fmtDataBreve(x.scadenza).slice(0, 5) + (x.ora_scadenza ? ' · ' + x.ora_scadenza : '') + ' · ' + testoGiorni(g); cls = 'err-txt'; }
       else {
         var w = Math.max(4, Math.min(100, (g + 1) / (T + 1) * 100));
         barra = '<span class="tl-bar" style="width:' + w.toFixed(1) + '%"></span>';
-        etich = '⏰ ' + U.fmtDataBreve(x.scadenza).slice(0, 5) + ' · ' + testoGiorni(g);
+        etich = '⏰ ' + U.fmtDataBreve(x.scadenza).slice(0, 5) + (x.ora_scadenza ? ' · ' + x.ora_scadenza : '') + ' · ' + testoGiorni(g);
         if (g === 0) cls = 'warn-txt';
       }
       h += '<div class="card td-item tl-row" data-todo-id="' + x.id + '" style="--c:' + c.colore + '">' + lato(x) +
