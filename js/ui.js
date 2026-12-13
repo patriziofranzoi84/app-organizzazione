@@ -536,7 +536,7 @@
 
   UI.vImpostazioni = function () {
     var c = A.GH.cfg;
-    var h = sezioneFont() + '<div class="section-title">Connessione GitHub</div><div class="card plain">' +
+    var h = sezioneFont() + (UI.sezioneScorri ? UI.sezioneScorri() : '') + '<div class="section-title">Connessione GitHub</div><div class="card plain">' +
       '<div class="grid2">' + fld('Owner (username)', '<input id="gh-owner" value="' + e(c.owner) + '" autocapitalize="off" autocomplete="off">') +
       fld('Repository', '<input id="gh-repo" value="' + e(c.repo) + '" autocapitalize="off" autocomplete="off">') + '</div>' +
       '<div class="grid2">' + fld('Branch', '<input id="gh-branch" value="' + e(c.branch) + '" autocapitalize="off">') +
@@ -559,7 +559,8 @@
       '<div class="note">Il ripristino sostituisce tutti i dati attuali con quelli del file scelto.</div></div>';
 
     h += '<div class="section-title">Informazioni</div><div class="version-box"><b>Organizzazione &amp; Studio</b> – ' + A.Cfg.VERSIONE +
-      '<ul><li><b>Rev. 15</b>: in "Da fare" accanto alla scadenza c\'è l\'<b>Ora (opz.)</b>: compare in Lista e Cronoprogramma (es. ⏰ 15/12/2026 · 14:30) e viene sincronizzata con l\'<b>ora di inizio</b> dell\'evento collegato in Agenda (durata predefinita 30 min, oppure quella già presente); senza ora resta un promemoria senza orario. Nei due sensi: cambiando data o ora di inizio in Agenda si aggiornano scadenza e ora della riga; la spunta "Aggiungi anche in Da fare" copia data e ora di inizio.</li>' +
+      '<ul><li><b>Rev. 15</b>: nelle viste Settimana e Mese le attività possono <b>scorrere</b> dentro le caselle (orario, Categoria · Sottocategoria, titolo): doppio clic sul giorno per avviare, clic singolo per fermare; pulsante <b>▶ Scorri</b> accanto al "+" per tutti i giorni o solo quello selezionato; 5 velocità ricordate sul dispositivo. Il giorno ingrandito si apre con la pressione prolungata o con <b>⤢ Ingrandisci</b>.</li>' +
+      '<li><b>Rev. 15</b>: in "Da fare" accanto alla scadenza c\'è l\'<b>Ora (opz.)</b>: compare in Lista e Cronoprogramma (es. ⏰ 15/12/2026 · 14:30) e viene sincronizzata con l\'<b>ora di inizio</b> dell\'evento collegato in Agenda (durata predefinita 30 min, oppure quella già presente); senza ora resta un promemoria senza orario. Nei due sensi: cambiando data o ora di inizio in Agenda si aggiornano scadenza e ora della riga; la spunta "Aggiungi anche in Da fare" copia data e ora di inizio.</li>' +
       '<li><b>Rev. 14</b>: nuova 9ª sottocategoria di Lavoro <b>Scadenze</b> (verde lime) in Agenda e Da fare (moduli, sotto-filtri, badge e campiture del calendario); <b>Verbale</b> passa a rosa luminoso, ben distinto dal viola di Riunione. I sotto-filtri (Tutte + 9) stanno in 2 righe da 5, senza scorrimento orizzontale.</li>' +
       '<li><b>Rev. 13</b>: <b>Agenda ⇄ Da fare collegate</b>: nel modulo appuntamento la spunta <b>➕ Aggiungi anche in "Da fare"</b> crea la riga collegata (stessi titolo, categoria, sottocategoria e note, scadenza = data dell\'evento); una nuova attività con <b>scadenza</b> compare in automatico in Agenda (tutto il giorno, etichetta 📌 Scadenza); la <b>data</b> si sincronizza nei due sensi, tutto il resto resta indipendente. Spuntare o eliminare l\'attività NON cancella mai l\'evento in Agenda (resta a storico con ✔ Eseguita). In Agenda nuova casella <b>Mostra trascorsi</b> (Elenco: nasconde i giorni passati; Settimana/Mese: li attenua), ricordata sul dispositivo. Collegamenti salvati nel JSON (linked_id, source) e sincronizzati su GitHub.</li>' +
       '<li><b>Rev. 12</b>: ogni sottocategoria di Lavoro ha il suo colore (Preventivo giallo, Fattura verde, Contabilità azzurro, Sopralluogo rosso, Riunione viola, Multites arancione, Massignan ciano, Verbale magenta) usato per badge, bordo delle card e campiture di Settimana/Mese; in Agenda, cliccando "Lavoro", compaiono le 8 sottocategorie con <b>selezione multipla</b> (più sottocategorie insieme, valida in Elenco, Settimana e Mese); ADS passa a petrolio.</li>' +
@@ -598,6 +599,7 @@
     document.getElementById('vista').innerHTML = fn();
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === v.tab); });
     document.getElementById('fab').style.display = v.tab === 'impostazioni' ? 'none' : '';
+    if (UI.aggiornaTick) UI.aggiornaTick(); /* Rev. 15: pulsanti scorrimento (solo Agenda Settimana / Mese) */
     window.scrollTo(0, y);
     UI.aggiornaSync();
   };

@@ -1,5 +1,6 @@
-/* daypop.js - Popup "giorno ingrandito" della vista Agenda > Mese
-   Si apre con pressione prolungata (touch, ~400ms) o doppio clic (mouse) su una casella giorno.
+/* daypop.js - Popup "giorno ingrandito" di Agenda > Settimana / Mese
+   Si apre con pressione prolungata (touch, ~400ms) su una casella del Mese o col pulsante "Ingrandisci" sotto il calendario.
+   Rev. 15: il doppio clic ora avvia lo scorrimento del giorno (js/scorri.js) e non apre piu' il popup.
    Si chiude cliccando su qualsiasi altro punto (altro giorno compreso), con la ✕ o con Esc.
    Rev. 13: etichette di collegamento con "Da fare" (UI.tagLink).
    Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
@@ -68,10 +69,10 @@
       '</div>';
   }
 
-  /* apre il popup (solo Agenda > Mese); seleziona subito il giorno salvo "rinviaSel" (pressione prolungata) */
+  /* apre il popup (Settimana / Mese); seleziona subito il giorno salvo "rinviaSel" (pressione prolungata) */
   function apri(iso, rinviaSel) {
     var v = A.view;
-    if (!iso || v.tab !== 'agenda' || v.agendaVista !== 'mese') return;
+    if (!iso || v.tab !== 'agenda' || v.agendaVista === 'elenco') return;
     aperto = iso;
     if (rinviaSel) pendente = iso;
     else if (v.agendaGiorno !== iso) { v.agendaGiorno = iso; UI.render(); }
@@ -128,17 +129,11 @@
     if (ev.target.closest && ev.target.closest(SEL_CELLA)) ev.preventDefault();
   });
 
-  /* ---------- Doppio clic (desktop) ---------- */
-  document.addEventListener('dblclick', function (ev) {
-    var c = ev.target.closest && ev.target.closest(SEL_CELLA);
-    if (!c) return;
-    ev.preventDefault();
-    apri(c.dataset.val, false);
-  });
-
-  /* ---------- Chiusura ---------- */
+  /* ---------- Apertura dal pulsante "Ingrandisci" e chiusura ---------- */
   /* Questo ascoltatore e' registrato dopo quello di app.js: un clic su un altro giorno lo seleziona (app.js) e chiude il popup (qui) */
   document.addEventListener('click', function (ev) {
+    var apre = ev.target.closest && ev.target.closest('[data-action="ag-ingrandisci"]');
+    if (apre) { apri(apre.dataset.val, false); return; } /* stesso ascoltatore: cosi' il clic che apre non richiude */
     if (aperto === null) return;
     var dentro = ev.target.closest && ev.target.closest('#day-pop');
     if (!dentro || ev.target.closest('[data-daypop-close]') || ev.target.closest('[data-action]')) chiudi();
@@ -149,6 +144,6 @@
   S.subscribe(function () {
     if (aperto === null) return;
     var v = A.view;
-    if (v.tab === 'agenda' && v.agendaVista === 'mese') disegna(); else chiudi();
+    if (v.tab === 'agenda' && v.agendaVista !== 'elenco') disegna(); else chiudi();
   });
 })();

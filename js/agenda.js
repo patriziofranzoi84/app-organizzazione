@@ -88,6 +88,10 @@
     }).join('') + (extra > 0 ? '<span class="cal-more">+' + extra + '</span>' : '') + '</span>';
   }
 
+  /* Rev. 15: contenuto della casella = elenco che scorre (js/scorri.js) se attivo su quel giorno, altrimenti campiture statiche */
+  function scorre(d, evs) { return !!(evs.length && A.Scorri && A.Scorri.attivo(d)); }
+  function contenuto(d, evs, max) { return scorre(d, evs) ? UI.ticker(evs) : fasce(evs, max); }
+
   function nav(titolo, sub) {
     return '<div class="cal-nav"><button class="icon-btn" data-action="ag-prev" aria-label="Precedente">‹</button>' +
       '<div class="cal-nav-mid"><div class="cal-nav-title">' + e(titolo) + '</div>' + (sub ? '<div class="card-sub">' + e(sub) + '</div>' : '') + '</div>' +
@@ -101,7 +105,10 @@
     var h = '<div id="ag-dettaglio"><div class="detail-head"><div><div class="detail-date">' + e(capPrima(U.fmtData(iso, true))) +
       (iso === U.oggi() ? ' <span class="oggi-tag">Oggi</span>' : '') + '</div>' +
       '<div class="card-sub">' + (evs.length ? evs.length + (evs.length > 1 ? ' impegni' : ' impegno') : 'Nessun impegno – giornata libera') + '</div></div>' +
-      '<button class="btn small primary" data-action="agenda-aggiungi" data-val="' + iso + '">+ Aggiungi in questo giorno</button></div>';
+      '<div class="dh-btns">' +
+      (evs.length ? '<button type="button" class="btn small" data-action="tick-giorno" data-val="' + iso + '">' + (scorre(iso, evs) ? '⏸ Stop' : '▶ Scorri') + '</button>' : '') +
+      '<button type="button" class="btn small" data-action="ag-ingrandisci" data-val="' + iso + '">⤢ Ingrandisci</button>' +
+      '<button class="btn small primary" data-action="agenda-aggiungi" data-val="' + iso + '">+ Aggiungi in questo giorno</button></div></div>';
     evs.forEach(function (x) { h += UI.cardAgenda(x); });
     return h + '</div>';
   }
@@ -136,8 +143,8 @@
     h += '<div class="cal-grid cal-week">';
     for (var i = 0; i < 7; i++) {
       var d = U.addDays(w.dal, i), evs = idx[d] || [];
-      h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + (!v.agendaPassati && d < oggi ? ' past' : '') + '" data-action="ag-giorno" data-val="' + d + '">' +
-        '<span class="dow">' + DOW[i] + '</span><span class="num">' + U.dataDa(d).getDate() + '</span>' + fasce(evs, 5) + '</button>';
+      h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + (!v.agendaPassati && d < oggi ? ' past' : '') + (scorre(d, evs) ? ' ticking' : '') + '" data-action="ag-giorno" data-val="' + d + '">' +
+        '<span class="dow">' + DOW[i] + '</span><span class="num">' + U.dataDa(d).getDate() + '</span>' + contenuto(d, evs, 5) + '</button>';
     }
     return h + '</div>' + dettaglio(v.agendaGiorno, idx);
   };
@@ -153,8 +160,8 @@
     h += '<div class="cal-grid">' + DOW.map(function (n) { return '<div class="cal-dow">' + n + '</div>'; }).join('');
     for (var d = inizio; d <= fine; d = U.addDays(d, 1)) {
       var evs = idx[d] || [];
-      h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + (d.slice(0, 7) !== ym ? ' out' : '') + (!v.agendaPassati && d < oggi ? ' past' : '') +
-        '" data-action="ag-giorno" data-val="' + d + '"><span class="num">' + U.dataDa(d).getDate() + '</span>' + fasce(evs, 4) + '</button>';
+      h += '<button class="cal-day' + (d === v.agendaGiorno ? ' sel' : '') + (d === oggi ? ' today' : '') + (d.slice(0, 7) !== ym ? ' out' : '') + (!v.agendaPassati && d < oggi ? ' past' : '') + (scorre(d, evs) ? ' ticking' : '') +
+        '" data-action="ag-giorno" data-val="' + d + '"><span class="num">' + U.dataDa(d).getDate() + '</span>' + contenuto(d, evs, 4) + '</button>';
     }
     return h + '</div>' + dettaglio(v.agendaGiorno, idx);
   };

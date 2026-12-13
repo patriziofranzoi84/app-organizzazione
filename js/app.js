@@ -143,6 +143,7 @@
      Rev. 04: dopo lo spostamento si seleziona oggi (se nel periodo mostrato) altrimenti il primo giorno del periodo */
   function spostaAgenda(dir) {
     var v = A.view, o = U.oggi();
+    if (A.Scorri) A.Scorri.pulisciGiorni(); /* Rev. 15 */
     if (v.agendaVista === 'settimana') {
       var w = U.settimana(U.addDays(v.agendaGiorno, dir * 7));
       v.agendaGiorno = (w.dal <= o && o <= w.al) ? o : w.dal;
@@ -154,6 +155,7 @@
     }
     UI.render();
   }
+  var tDettaglio = null, ultimoClic = { d: null, t: 0 }; /* Rev. 15 */
   /* Rev. 04: dopo la selezione di un giorno, se il dettaglio resta sotto il bordo visibile lo porta in vista */
   function mostraDettaglioGiorno() {
     var d = document.getElementById('ag-dettaglio');
@@ -229,10 +231,22 @@
       case 'tab': v.tab = el.dataset.tab; window.scrollTo(0, 0); UI.render(); break;
       case 'agenda-vista':
         v.agendaVista = val;
+        if (A.Scorri) A.Scorri.pulisciGiorni(); /* Rev. 15 */
         if (val !== 'elenco') v.agendaGiorno = U.oggi(); /* Rev. 04: all'apertura si seleziona oggi */
         UI.render(); break;
       case 'agenda-passati': v.agendaPassati = !v.agendaPassati; salvaPassati(v.agendaPassati); UI.render(); break; /* Rev. 13: casella "Mostra trascorsi", ricordata sul dispositivo */
-      case 'ag-giorno': v.agendaGiorno = val; UI.render(); mostraDettaglioGiorno(); break;
+      case 'ag-giorno':
+        /* Rev. 15: il 1° clic ridisegna la casella, quindi il browser puo' non generare "dblclick": il doppio clic si riconosce qui
+           (2° clic sullo STESSO giorno). Doppio = avvia lo scorrimento; singolo = seleziona e, se scorreva, torna statico. */
+        var doppio = val === ultimoClic.d && (ev.detail >= 2 || ev.timeStamp - ultimoClic.t < 450);
+        ultimoClic = { d: val, t: ev.timeStamp };
+        v.agendaGiorno = val;
+        if (A.Scorri) { if (doppio) A.Scorri.avviaGiorno(val); else A.Scorri.clickGiorno(val); }
+        UI.render();
+        /* lo spostamento verso il dettaglio e' ritardato: al 2° clic la casella deve restare sotto il dito / puntatore */
+        clearTimeout(tDettaglio);
+        if (!doppio) tDettaglio = setTimeout(mostraDettaglioGiorno, 400);
+        break;
       case 'ag-oggi': v.agendaGiorno = U.oggi(); UI.render(); break;
       case 'ag-prev': spostaAgenda(-1); break;
       case 'ag-next': spostaAgenda(1); break;
