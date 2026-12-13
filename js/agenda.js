@@ -1,6 +1,7 @@
 /* agenda.js - Scheda Agenda: viste Elenco / Settimana / Mese
    Rev. 13: etichette di collegamento con "Da fare" (🔗 / 📌 Scadenza / ✔ Eseguita), casella "Mostra trascorsi" (Elenco: nasconde; Settimana/Mese: attenua).
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
+   Rev. 16: lo scorrimento delle caselle giorno (UI.ticker, js/scorri.js) e' ora a rimbalzo; questo modulo non cambia.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 16 */
 (function () {
   'use strict';
   window.App = window.App || {};

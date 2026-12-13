@@ -1,4 +1,4 @@
-/* ===== Organizzazione & Studio - Rev. 15 =====
+/* ===== Organizzazione & Studio - Rev. 16 =====
    Ideata e sviluppata dall'Ing. Patrizio Franzoi
    Mobile-first, temi Telegram (chiaro/scuro) + fallback browser */
 
@@ -659,19 +659,13 @@ body.td-dragging { -webkit-user-select: none; user-select: none; }
 .g-scad .field label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .g-scad input, .g-scad select { min-width: 0; max-width: 100%; box-sizing: border-box; padding-left: .35rem; padding-right: .35rem; }
 
-/* ===== Rev. 15: scorrimento attivita' nelle caselle giorno (js/scorri.js) =====
-   Solo animazione CSS (transform), dentro caselle con overflow hidden: nessuno scorrimento orizzontale, nessun timer.
-   L'elenco e' in posizione assoluta: non allarga e non allunga la casella. Ogni copia occupa almeno tutta la finestra,
-   quindi con un solo impegno non si vedono due copie insieme. Velocita' = --tk-sec (secondi per impegno). */
+/* ===== Rev. 15/16: scorrimento attivita' nelle caselle giorno (js/scorri.js) =====
+   Rev. 16: rimbalzo (ping-pong) deciso dal JS misurando la casella: lo spostamento (transform) e' una Web Animation avviata da scorri.js,
+   qui resta solo il layout. La finestra (.cal-tick) ha overflow hidden: il testo in movimento non esce mai dalla casella e non genera
+   scorrimento orizzontale. L'elenco (.tk-in) e' in posizione assoluta, in una sola copia: non allarga e non allunga la casella, e la sua
+   altezza naturale (offsetHeight) e' quella che il JS confronta con l'altezza visibile (clientHeight). */
 .cal-tick { position: relative; display: block; min-height: 2.75rem; overflow: hidden; }
-.tk-in {
-  position: absolute; left: 0; right: 0; top: 0; min-height: 200%;
-  display: flex; flex-direction: column;
-  animation: tk-scroll calc(var(--tk-n, 1) * var(--tk-sec, 2.4s)) linear infinite;
-  will-change: transform;
-}
-.tk-copy { display: block; flex: 1 0 auto; }
-@keyframes tk-scroll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.tk-in { position: absolute; left: 0; right: 0; top: 0; display: block; will-change: transform; }
 .tk-it {
   display: block; margin-bottom: .25rem; padding: 0 .0625rem 0 .125rem; text-align: left;
   border-left: 3px solid var(--c); border-radius: 2px;
@@ -707,3 +701,13 @@ body.td-dragging { -webkit-user-select: none; user-select: none; }
 
 /* azioni del dettaglio giorno: Scorri / Ingrandisci / Aggiungi (a capo se manca spazio) */
 .detail-head > .dh-btns { display: flex; flex-wrap: wrap; gap: .375rem; max-width: 100%; }
+
+
+/* ===== Rev. 16: scorrimento a rimbalzo - pulizia visiva =====
+   L'ultimo impegno non ha margine sotto (altrimenti 4px di vuoto farebbero risultare "sbordante" un impegno che entra giusto).
+   Casella e finestra di scorrimento hanno SEMPRE overflow nascosto: il testo in movimento non esce mai dalla casella e la pagina
+   non puo' avere scorrimento orizzontale. Il testo va a capo dentro la casella (nessuna larghezza fissa). */
+.tk-it:last-child { margin-bottom: 0; }
+.cal-day { overflow: hidden; max-width: 100%; }
+.cal-fill.cal-tick { overflow: hidden; max-width: 100%; }
+.tk-in { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }

@@ -3,7 +3,8 @@
    Rev. 11: card compatte su 3 righe, colonna sinistra = numero + maniglia (frecce rimosse), sotto-filtro sottocategorie di Lavoro.
    Rev. 13: icona 📅 sulle attività collegate all'Agenda (nella riga 2, nessuna riga in più: card sempre su 3 righe).
    Rev. 15: orario di scadenza (ora_scadenza) accanto alla data in Lista e Cronoprogramma.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
+   Rev. 16: solo versione.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 16 */
 (function () {
   'use strict';
   window.App = window.App || {};

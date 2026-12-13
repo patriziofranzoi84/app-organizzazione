@@ -12,7 +12,8 @@
    gia' presente nell'evento); senza ora resta un promemoria senza orario; se l'ora viene tolta o cambiata l'evento si aggiorna di conseguenza.
    L'ora si propaga SOLO quando cambia (cosi' salvare una riga per altri motivi non cancella mai l'orario di un impegno).
    Tutte le funzioni lavorano dentro State.transazione: un solo render e un solo salvataggio GitHub.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
+   Rev. 16: solo versione.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 16 */
 (function () {
   'use strict';
   window.App = window.App || {};

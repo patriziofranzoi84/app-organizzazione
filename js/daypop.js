@@ -3,7 +3,8 @@
    Rev. 15: il doppio clic ora avvia lo scorrimento del giorno (js/scorri.js) e non apre piu' il popup.
    Si chiude cliccando su qualsiasi altro punto (altro giorno compreso), con la ✕ o con Esc.
    Rev. 13: etichette di collegamento con "Da fare" (UI.tagLink).
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
+   Rev. 16: solo versione.
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 16 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, e = U.esc;

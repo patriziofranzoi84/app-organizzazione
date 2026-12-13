@@ -1,7 +1,8 @@
 /* app.js - Logica principale, eventi, calcoli, inizializzazione
    Rev. 13: collegamento Agenda <-> Da fare (js/collega.js) e filtro "Mostra trascorsi" salvato nel localStorage del dispositivo.
    Rev. 15: orario di scadenza facoltativo in Da fare (ora_scadenza), sincronizzato con l'ora di inizio dell'evento collegato.
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
+   Rev. 16: solo versione (scorrimento a rimbalzo in js/scorri.js).
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 16 */
 (function () {
   'use strict';
   var A = App, U = A.Util, S = A.State, UI = A.UI, G = A.GH;

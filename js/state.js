@@ -2,15 +2,16 @@
    Rev. 13: collegamento Agenda <-> Da fare (campi linked_id / source), S.transazione, riparazione dei collegamenti in normalizza().
    Rev. 14: 9ª sottocategoria di Lavoro "Scadenze" (lime) e Verbale in rosa luminoso.
    Rev. 15: campo todo.ora_scadenza (orario di scadenza facoltativo, sincronizzato con agenda.oraInizio).
-   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15 */
+   Rev. 16: solo versione (scorrimento a rimbalzo in js/scorri.js).
+   Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 16 */
 (function () {
   'use strict';
   window.App = window.App || {};
 
   /* ---------- Costanti ---------- */
   App.Cfg = {
-    VERSIONE: 'Rev. 15',
-    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 15",
+    VERSIONE: 'Rev. 16',
+    CREDITI: "Ideata e sviluppata dall'Ing. Patrizio Franzoi - Rev. 16",
     LS_DB: 'orgapp_db_v1',
     LS_DIRTY: 'orgapp_dirty_v1'
   };
